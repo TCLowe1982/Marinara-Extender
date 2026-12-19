@@ -20,6 +20,9 @@ All notable changes to Marinara Extender are documented here.
 
 ### Fixed
 
+- **New installs remember things without extra setup.** Watching Marinara for new messages was off unless you set
+  `MARINARA_EXTENDER_POLLER=1`, which no instructions mentioned. It is now on by default, and starts by itself if
+  Marinara is launched later. It stays off on Marinara versions before 2.3.4, where the old extension still captures.
 - **Memory tags are hidden in chat again.** `[remember: …]` and `[bookmark: …]` were showing up in replies. Marinara had
   been silently ignoring the script that hides them since v2.0.9, and new installs never got one. The sidecar now
   installs or repairs it at startup, and the log and `/api/health` say so if Marinara refuses it. Your own edits to the

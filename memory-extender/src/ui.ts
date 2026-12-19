@@ -342,9 +342,14 @@ async function loadCaptureStatus() {
     : ago < 60 ? ago + "m ago"
     : ago < 2880 ? Math.round(ago / 60) + "h ago"
     : Math.round(ago / 1440) + "d ago";
-  if (!c.pollerOn && !c.turnHookOn) {
+  if (c.pollerState === "waiting" && !c.turnHookOn) {
+    el.className = "cap";
+    el.textContent = "waiting for Marinara to start · last turn " + agoText;
+  } else if (!c.pollerOn && !c.turnHookOn) {
     el.className = "cap cap-dead";
-    el.textContent = "NOT CAPTURING — no poller, no hook · last turn " + agoText;
+    el.textContent = (c.pollerState === "legacy"
+      ? "NOT CAPTURING — this Marinara is older than 2.3.4 and uses the browser extension"
+      : "NOT CAPTURING — no poller, no hook") + " · last turn " + agoText;
   } else {
     el.className = "cap cap-ok";
     el.textContent = "capturing (" + (c.pollerOn ? "poller" : "hook") + ") · last turn " + agoText +

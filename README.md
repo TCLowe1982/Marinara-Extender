@@ -112,6 +112,8 @@ That's it. The extension detects the active character and chat automatically and
 | --- | --- | --- |
 | `MARINARA_EXTENDER_PORT` | `3001` | Port the server listens on (binds `127.0.0.1` only). |
 | `MARINARA_EXTENDER_DATA` | `<install>/data` | Where YAML files are stored (resolved relative to the install). |
+| `MARINARA_EXTENDER_POLLER` | on | Watches Marinara for finished turns. This is what captures memories, so `0` stops new chats being remembered. Left unset, it stays off on Marinara versions before 2.3.4, where the old browser extension does this job. If you run a second copy of the server, set `0` there. |
+| `MARINARA_EXTENDER_HIDE_TAGS` | on | Installs the Marinara script that hides `[remember:]` / `[bookmark:]` commands in the chat view. `0` skips it. |
 | `MARINARA_EXTENDER_ALLOWED_ORIGIN` | — | Extra CORS origin to allow, if you run Marinara on a non-loopback URL. |
 | `MARINARA_RWA_PATH` | — | Path to a local Rewrite Assistant `extension.js`. When set, `GET /rewrite-assistant.js` serves it, so the Rewrite Assistant's auto-update loader picks up your local build before falling back to GitHub. |
 | `MARINARA_EXTENDER_TIMESENSE` | `0` | Conversational time-sense (narrative time + presence). Off for v1.0. |

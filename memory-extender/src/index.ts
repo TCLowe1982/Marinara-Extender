@@ -13,6 +13,7 @@ import { localUrl, localEnabled, localModel, externalUpstream, externalModel } f
 import { getCachedAuth } from "./auth-cache.js";
 import { registerApiRoutes } from "./api.js";
 import { startPoller } from "./poller.js";
+import { captureState, startCapture } from "./capture-start.js";
 import { displayScriptStatus, startDisplayScriptSync } from "./display-script.js";
 import { handleDetectedTurn } from "./turn-bridge.js";
 import { engineUrl } from "./engine-client.js";
@@ -121,7 +122,9 @@ app.get("/api/health", { logLevel: "silent" }, async (_req, reply) => {
       warnings: idx.warnings,
     },
     capture: {
-      pollerOn: process.env.MARINARA_EXTENDER_POLLER === "1",
+      // "waiting" counts as on: it starts by itself once Marinara answers.
+      pollerOn: captureState() === "on" || captureState() === "waiting",
+      pollerState: captureState(),
       turnHookOn: process.env.MARINARA_EXTENDER_TURN_HOOK === "1",
       lastCaptureAt: capture?.lastCaptureAt ?? null,
       lastCaptureSource: capture?.source ?? null,
@@ -326,36 +329,31 @@ app.listen({ port: PORT, host: "127.0.0.1" }, (err) => {
   // First-boot embeddings check — semantic degradation must never be silent.
   void embeddingsStatus(5_000).then((s) => console.log(`Embeddings:   ${describeEmbeddingsStatus(s)}`));
 
-  // ── Engine poller (opt-in) ──────────────────────────────────────────────────
-  // The replacement for the removed client extension: watch the engine for
-  // finished turns, ingest them, and write memory back to the character's
-  // lorebook.
-  //
-  // DEFAULT OFF, deliberately. It writes to real lorebooks (nuke-and-recreate),
-  // and anyone still running the extension would get both paths writing the
-  // same entries. Turning it on has to be a decision, not a surprise upgrade.
-  if (process.env.MARINARA_EXTENDER_POLLER === "1") {
+  // ── Engine poller ───────────────────────────────────────────────────────────
+  // Watch the engine for finished turns, ingest them, and write memory back to
+  // the character's lorebook. ON unless switched off, since nothing else captures
+  // on a current Engine; capture-start.ts holds the one exception.
+  void startCapture(() => {
     const intervalMs = parseInt(process.env.MARINARA_EXTENDER_POLLER_INTERVAL_MS ?? "5000", 10);
     console.log(`Engine poller: ON — every ${intervalMs}ms against ${engineUrl()}`);
-    console.log(`               (disable with MARINARA_EXTENDER_POLLER=0 if the extension is also running)`);
+    console.log(`               (a second sidecar must set MARINARA_EXTENDER_POLLER=0)`);
     startPoller({ intervalMs, onTurn: (turn) => void handleDetectedTurn(turn) });
-    // Inside the poller branch on purpose: a quarantined second sidecar
+    // Started with the poller on purpose: a quarantined second sidecar
     // (POLLER=0) must not write to the live Engine.
     void startDisplayScriptSync();
-  } else {
-    // Not a neutral "off". The extension is dead (Engine 2.3.4) and the turn
-    // hook is opt-in, so with the poller off there is NO live capture path at
-    // all — and that exact state ran silently for six days after the 08-04
-    // bench quarantine was never lifted. Say what it means, not just what it is.
-    const hook = process.env.MARINARA_EXTENDER_TURN_HOOK === "1";
-    if (hook) {
+  }).then((state) => {
+    if (state !== "off") return;
+    // Not a neutral "off". With the poller off and the turn hook opt-in there is
+    // NO live capture path at all — and that exact state ran silently for six
+    // days after the 08-04 bench quarantine was never lifted. Say what it means.
+    if (process.env.MARINARA_EXTENDER_TURN_HOOK === "1") {
       console.log(`Engine poller: off (turn hook is on — capture rides notifications only; swipes covered, missed turns are not)`);
     } else {
-      console.warn(`Engine poller: OFF — NOTHING IS CAPTURING. The extension is gone and the turn hook is off,`);
-      console.warn(`               so chats are NOT being remembered. Set MARINARA_EXTENDER_POLLER=1 in .env`);
-      console.warn(`               unless this is a deliberate quarantine (bench run / second instance).`);
+      console.warn(`Engine poller: off — NOTHING IS CAPTURING. The turn hook is off too, so chats are NOT being`);
+      console.warn(`               remembered. Remove MARINARA_EXTENDER_POLLER=0 from .env, unless this is a`);
+      console.warn(`               deliberate quarantine (bench run / second instance).`);
     }
-  }
+  });
 
   // ── Engine turn hook (opt-in) ───────────────────────────────────────────────
   // The push counterpart to the poller. Needs the engine side configured too:

@@ -1,5 +1,19 @@
 # Engine install state: the missing platform-binary link for capability packages
 
+> **RETIRED as of Engine v2.5.3 (2026-12-19).** Nothing in this directory needs re-applying.
+>
+> - **This junction:** the Engine now links the platform binary itself, into
+> `data/capability-runtime-snapshots/node_modules`, on every start
+> (`linkCapabilityNativeDependencies`). Seen pointing at SDK 0.3.306.
+> - **Both CLI-path pins:** every Engine call site now goes through
+> `claudeCodeExecutableOption()` (`claude-subscription/installed-cli.ts`). It uses
+> a `claude.exe` from `~/.local/bin` or PATH when that is at least as new as the
+> SDK's bundled build, and the bundled build otherwise. Verified with a live
+> Claude (Subscription) test message. `CLAUDE_CODE_EXECUTABLE_PATH` in the
+> Engine's `.env` is no longer read.
+>
+> Kept for history, and in case an older Engine has to be restored.
+
 **Not a patch — a directory junction in the Engine install.** It survives no
 reinstall and no `pnpm install`, and there is no file in the Engine repo that
 records it, so it lives here with the patches for the same reason they do.

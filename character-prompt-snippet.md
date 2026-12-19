@@ -36,7 +36,7 @@ bookmark tag anywhere in your response:
   weight — 0.1 (minor note) · 0.5 (worth remembering) · 0.9 (must revisit)
   why    — unresolved | important | emotional | promised | curious | follow-up
 
-These tags are stripped from visible output automatically. Use them sparingly.
+These tags are removed from your visible reply, so anything meant for the user goes outside them. They aren't private. Use them sparingly.
 Only bookmark things that genuinely matter — not every exchange needs one.
 </memory_system>
 ```

@@ -515,7 +515,7 @@ For things that matter now but may fade — unresolved feelings, follow-ups, rec
   weight — 0.1 (minor) to 0.9 (must revisit)
   why    — unresolved | important | emotional | promised | curious | follow-up
 
-Commands are stripped from output. Use sparingly.
+Commands are removed from your visible reply, so anything meant for the user goes outside them. They aren't private. Use sparingly.
 </memory_system>`;
 
 // Assemble the injected instructions. The time-sense block is included only when

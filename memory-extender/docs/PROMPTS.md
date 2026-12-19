@@ -12,7 +12,7 @@ up in review as readable prose rather than as a diff of string fragments.
 > They are withheld because this file gets pasted, and a pasted example lands in a
 > chat the sidecar ingests, which is how the previous pair rotted inside 48 hours.
 
-Build: `1.2.0+1bd9368-dirty`
+Build: `1.2.0+3351bd1-dirty`
 
 | Prompt | Fires |
 |---|---|
@@ -114,7 +114,7 @@ For things that matter now but may fade — unresolved feelings, follow-ups, rec
   weight — 0.1 (minor) to 0.9 (must revisit)
   why    — unresolved | important | emotional | promised | curious | follow-up
 
-Commands are stripped from output. Use sparingly.
+Commands are removed from your visible reply, so anything meant for the user goes outside them. They aren't private. Use sparingly.
 </memory_system>
 ```
 

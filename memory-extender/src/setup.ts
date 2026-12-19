@@ -2,9 +2,12 @@
 // Copyright (C) 2026 TC Lowe
 // Licensed under AGPL-3.0-only. See LICENSE.
 
-// Setup page — served at GET /setup and GET /marinara-extender.js.
-// Gives users a one-stop browser page for completing installation without
-// hunting through the file system.
+// Setup page — served at GET /setup. Shows whether the sidecar can see Marinara
+// and the local model, and holds the model settings. Nothing is installed inside
+// Marinara: Engine 2.3.4 removed browser extensions.
+//
+// /loader.js and /marinara-extender.js are still served, unadvertised, for people
+// on an older Engine whose installed loader fetches them.
 
 import type { FastifyInstance } from "fastify";
 import { readFile } from "fs/promises";
@@ -49,7 +52,7 @@ async function saveApiKeyToEnv(key: string): Promise<void> {
 }
 
 // ── Loader stub ─────────────────────────────────────────────────────────────
-// Pasted ONCE into Marinara → Settings → Extensions. On every Marinara load it
+// For Engines BEFORE 2.3.4 only. Pasted once into Settings → Extensions. On every Marinara load it
 // pulls the live extension from this server and runs it the same way Marinara
 // would (new Function("marinara", code)). So updating the extension never needs
 // a re-paste — just update the server file and reload Marinara. The port is
@@ -111,10 +114,6 @@ function buildLoaderJs(port: number): string {
     } catch (e) {}
   }
 })();`;
-}
-
-function escapeHtml(s: string): string {
-  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
 // ── Setup page HTML ───────────────────────────────────────────────────────────
@@ -182,7 +181,7 @@ function buildSetupHtml(port: number): string {
       <span class="status-text">Memory Extender running on port ${port}</span>
     </div>
     <h1>Marinara Extender</h1>
-    <p class="subtitle">Two steps and you&#8217;re done.</p>
+    <p class="subtitle">There is nothing to install inside Marinara.</p>
   </div>
 
   <div class="steps">
@@ -196,48 +195,28 @@ function buildSetupHtml(port: number): string {
     </div>
 
     <div class="step">
-      <div class="step-num">2</div>
+      <div class="step-num" id="engineNum">2</div>
       <div class="step-body">
-        <h2>Install the extension &#8212; once</h2>
-        <p>Download the <strong>loader</strong>, then in Marinara &#8594; Settings &#8594;
-           Extensions add a new extension named <strong>Marinara Extender</strong> and
-           <strong>upload this file</strong> when it asks:</p>
-        <div class="row" style="margin-top:8px">
-          <a class="btn-primary" href="/loader.js" download="Marinara Extender.js">
-            Download loader (Marinara Extender.js)
-          </a>
-        </div>
-        <p style="margin-top:10px;color:#6b7280;font-size:12px">
-          Upload it <strong>once</strong>. The loader pulls the latest extension from this
-          server every time Marinara loads, so future updates just need a Marinara reload
-          &#8212; never another upload.
-        </p>
-        <details style="margin-top:8px">
-          <summary style="cursor:pointer;color:#6b7280;font-size:12px">If your Marinara lets you paste JS instead of uploading a file</summary>
-          <textarea id="loader" readonly rows="6"
-            style="width:100%;margin-top:8px;background:#0d0c0a;border:1px solid #3d3a36;border-radius:6px;color:#c9c5bf;font-family:monospace;font-size:11px;line-height:1.45;padding:10px;resize:vertical;white-space:pre;overflow:auto">${escapeHtml(buildLoaderJs(port))}</textarea>
-          <div class="row" style="margin-top:8px">
-            <button class="btn-primary" id="copyLoader" type="button">Copy loader</button>
-            <span id="copied" style="color:#4ade80;font-size:12px;display:none">Copied.</span>
-          </div>
-        </details>
-        <details style="margin-top:8px">
-          <summary style="cursor:pointer;color:#6b7280;font-size:12px">Prefer the whole file? (offline / no auto-update &#8212; re-upload on each update)</summary>
-          <div class="row" style="margin-top:8px">
-            <a class="btn-primary" href="/marinara-extender.js" download="Marinara Extender (full).js">
-              Download full extension
-            </a>
-          </div>
-        </details>
+        <h2>Start Marinara</h2>
+        <p id="engineStatus" role="status">Checking&#8230;</p>
       </div>
     </div>
 
     <div class="step">
-      <div class="step-num done">&#10003;</div>
+      <div class="step-num" id="modelNum">3</div>
       <div class="step-body">
-        <h2>Open any character chat</h2>
-        <p>That&#8217;s it. The extension handles everything automatically &#8212;
-           no special connection, no character card edits needed.</p>
+        <h2>Local model</h2>
+        <p id="modelStatus" role="status">Checking&#8230;</p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num">4</div>
+      <div class="step-body">
+        <h2>Chat with any character</h2>
+        <p>Your chats are remembered from here on. New memories usually reach the
+           character a reply or two later.</p>
+        <p id="captureStatus" style="color:#6b7280;font-size:12px"></p>
       </div>
     </div>
 
@@ -280,9 +259,9 @@ function buildSetupHtml(port: number): string {
   </div>
 
   <div class="note">
-    <strong>Import from past chats:</strong> Open the memory panel in any chat
-    (&#8801; icon in the chat header) and use the Import section to digest
-    old conversations into the character&#8217;s memory.
+    <strong>Used the old browser extension?</strong> Marinara 2.3.4 removed extensions, and
+    this server now does that job by itself. Your memories are kept, and there is nothing to
+    reinstall.
   </div>
 
   <div class="footer">
@@ -292,12 +271,44 @@ function buildSetupHtml(port: number): string {
   </div>
 </div>
 <script>
-  document.getElementById("copyLoader").addEventListener("click", async function () {
-    var ta = document.getElementById("loader");
-    try { await navigator.clipboard.writeText(ta.value); }
-    catch (e) { ta.focus(); ta.select(); try { document.execCommand("copy"); } catch (e2) {} }
-    document.getElementById("copied").style.display = "inline";
+  // Live status, so "is it working?" has an answer on the page people open first.
+  function __mark(id, ok) {
+    var el = document.getElementById(id);
+    el.className = ok ? "step-num done" : "step-num";
+    el.textContent = ok ? "\u2713" : el.getAttribute("data-n");
+  }
+  ["engineNum", "modelNum"].forEach(function (id) {
+    var el = document.getElementById(id); el.setAttribute("data-n", el.textContent);
   });
+  function __status() {
+    fetch("/api/health").then(function (r) { return r.json(); }).then(function (h) {
+      var c = h.capture || {}, url = h.engineUrl, engine = document.getElementById("engineStatus"), ok = false;
+      if (c.pollerState === "off" && !c.turnHookOn) {
+        engine.textContent = "Remembering is switched off. Remove MARINARA_EXTENDER_POLLER=0 from memory-extender/.env and restart this server.";
+      } else if (c.pollerState === "legacy") {
+        engine.textContent = "This Marinara is older than 2.3.4. Update it, then restart this server.";
+      } else if (!h.engineReachable) {
+        engine.textContent = "Waiting for Marinara at " + url + ". Start it and this will update by itself. If yours runs at another address, set MARINARA_EXTENDER_ENGINE_URL in memory-extender/.env.";
+      } else if (h.tagHiding && h.tagHiding.state === "pending" && /returned 40[13]/.test(h.tagHiding.detail)) {
+        // Its health endpoint is public, so "reachable" alone is not "connected".
+        engine.textContent = "Marinara is running but refused the connection. If it asks for a login, set MARINARA_EXTENDER_ENGINE_BASIC_AUTH=user:pass in memory-extender/.env and restart this server.";
+      } else {
+        ok = true; engine.textContent = "Connected to Marinara at " + url + ".";
+      }
+      __mark("engineNum", ok);
+      var model = document.getElementById("modelStatus");
+      model.textContent = h.ollama === "ok" ? "Running."
+        : h.ollama === "not_configured" ? "Switched off. Analysis uses the external API instead."
+        : "Not reachable. Start Ollama (or your own model server), or check the address below.";
+      __mark("modelNum", h.ollama === "ok");
+      document.getElementById("captureStatus").textContent = c.lastCaptureAt
+        ? "Last reply remembered: " + new Date(c.lastCaptureAt).toLocaleString() : "No replies remembered yet.";
+    }).catch(function () {
+      __mark("engineNum", false);
+      document.getElementById("engineStatus").textContent = "The Memory Extender has stopped. Start it again.";
+    });
+  }
+  __status(); setInterval(__status, 5000);
 
   // Model & connection config form. GET fills the fields; saving mutates /api/*,
   // so it fetches the CSRF token first and sends it in the x-me-csrf header.

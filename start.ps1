@@ -638,18 +638,16 @@ if ($ollamaOk -and -not $byoBackend) {
     Write-Host ""
 }
 
-# ── Browser extension — bridge from "sidecar running" to "loaded in Marinara" ──
-# A newcomer otherwise lands on a running sidecar with a blank Marinara, because
-# the extension still has to be installed in the engine. Always show where; open
-# it automatically the first time so the step isn't silently skipped.
+# ── Setup page ──────────────────────────────────────────────────────────────
+# Nothing is installed inside Marinara. The page shows whether the sidecar can see
+# Marinara and the model, so open it on the first run and mention it afterwards.
 
 if ($sidecarOk) {
     $setupUrl = "$SIDECAR_URL/setup"
     if ($firstRun) {
-        # First run: walk them through the one-time extension install and open it.
-        Write-Host "  Browser extension - one-time setup:" -ForegroundColor Cyan
-        Write-Host "    1. The setup page is opening now:  $setupUrl" -ForegroundColor Gray
-        Write-Host "    2. Upload the loader into Marinara - Settings > Extensions" -ForegroundColor Gray
+        Write-Host "  Setup: the setup page is opening now:  $setupUrl" -ForegroundColor Cyan
+        Write-Host "    Start Marinara and the page will show when it is connected." -ForegroundColor Gray
+        Write-Host "    There is nothing to install inside Marinara." -ForegroundColor Gray
         try {
             $markerDir = Split-Path $firstRunMarker
             if (-not (Test-Path $markerDir)) { New-Item -ItemType Directory -Path $markerDir -Force | Out-Null }
@@ -657,8 +655,7 @@ if ($sidecarOk) {
             Set-Content -Path $firstRunMarker -Value (Get-Date -Format o) -Encoding UTF8
         } catch {}
     } else {
-        # Already onboarded: a quiet one-liner, no auto-open.
-        Write-Host "  Extension: reinstall or refresh anytime from  $setupUrl" -ForegroundColor DarkGray
+        Write-Host "  Setup:     connection status and model settings at  $setupUrl" -ForegroundColor DarkGray
     }
     Write-Host "  Memories:  browse and edit them at  $SIDECAR_URL/memory  (or press M below)" -ForegroundColor DarkGray
     Write-Host ""

@@ -370,6 +370,19 @@ export function patchRegexScript(id: string, patch: Record<string, unknown>): Pr
   return engineFetch(`/regex-scripts/${id}`, { method: "PATCH", body: patch, timeoutMs: REGEX_SCRIPT_TIMEOUT_MS });
 }
 
+/**
+ * Is Marinara answering right now? Uses its small public health endpoint and a
+ * short limit, because our own /api/health is polled and must not wait on it.
+ */
+export async function engineResponding(timeoutMs = 1_000): Promise<boolean> {
+  try {
+    await engineFetch("/health", { timeoutMs });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Cheap liveness probe for the panel/status surface. */
 export async function engineReachable(): Promise<boolean> {
   try {

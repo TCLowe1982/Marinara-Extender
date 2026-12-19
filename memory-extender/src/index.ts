@@ -16,7 +16,7 @@ import { startPoller } from "./poller.js";
 import { captureState, startCapture } from "./capture-start.js";
 import { displayScriptStatus, startDisplayScriptSync } from "./display-script.js";
 import { handleDetectedTurn } from "./turn-bridge.js";
-import { engineUrl } from "./engine-client.js";
+import { engineResponding, engineUrl } from "./engine-client.js";
 import { registerSetupRoutes } from "./setup.js";
 import { registerUiRoutes } from "./ui.js";
 import { updateStatus, builtAt, distBuiltAt, buildVersion } from "./update.js";
@@ -83,7 +83,9 @@ app.get("/api/health", { logLevel: "silent" }, async (_req, reply) => {
       ollama = "unavailable";
     }
   }
-  const [update, embeddings, capture] = await Promise.all([updateStatus(), embeddingsStatus(), readCaptureStatus()]);
+  const [update, embeddings, capture, engineReachable] = await Promise.all([
+    updateStatus(), embeddingsStatus(), readCaptureStatus(), engineResponding(),
+  ]);
   // Hot-index size as a tripwire (TC, 2026-08-26). Memoised; see index-health.ts
   // for why this warns rather than enforces.
   const idx = indexHealth();
@@ -129,6 +131,8 @@ app.get("/api/health", { logLevel: "silent" }, async (_req, reply) => {
       lastCaptureAt: capture?.lastCaptureAt ?? null,
       lastCaptureSource: capture?.source ?? null,
     },
+    engineUrl: engineUrl(),
+    engineReachable,
     // Are [remember:] tags hidden in the chat view? "rejected" means visible.
     tagHiding: displayScriptStatus(),
   });

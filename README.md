@@ -8,26 +8,23 @@ Characters forget. Marinara Extender gives them a filing cabinet — YAML files 
 
 ## How it works
 
-Marinara Extender is two components:
+Marinara Extender is one program: a local Node.js server (the **sidecar**) that runs beside Marinara and stores memory as plain YAML files. Nothing is installed inside Marinara.
 
-**Memory Extender server (the sidecar)** — a local Node.js server that owns all the logic and stores memory as plain YAML files. Each turn it: extracts `[remember:]` / `[bookmark:]` commands from the AI's reply, analyzes the exchange into emotional beats and ambient facts (via a local model), promotes/demotes memories across tiers (including cold-archiving stale ones), and assembles the memory block to inject next turn. It exposes a REST API the extension calls.
+After each reply, the sidecar:
 
-**Extension** — client-side JS installed in Marinara. After each AI response it sends the turn to the sidecar, gets back the assembled block, and writes it into the character's lorebook as **two always-on system entries** — *Memory System — Instructions* (how to use memory) and *Memory System — Active Context* (what's relevant right now) — which Marinara injects on every generation. The bracket commands are stripped from visible chat by a regex script the extension installs automatically.
+1. notices the new reply by checking Marinara every few seconds,
+2. saves anything the character chose to keep (`[remember:]` / `[bookmark:]` commands) and analyzes the exchange for facts and emotional moments, using a local model,
+3. promotes, demotes or archives older memories,
+4. writes the result into a lorebook for that character, named *Marinara Extender — (character)*. It holds two always-on entries: *Memory System — Instructions* (how to use memory) and *Memory System — Active Context* (what's relevant right now).
+
+Marinara adds that lorebook to every prompt, so the character has its memories from the next message on.
 
 ```text
-                          ┌── Memory Extender sidecar (localhost:3001) ──┐
- Extension (post-turn) ──▶│  parse [remember:]/[bookmark:] commands       │
-   sends the AI turn      │  analyze beats + ambient facts (local model)  │
-                          │  promote / demote tiers · cold-archive stale  │
-                          │  assemble <memory_system> + <memory> block    │
-                          └───────────────────────┬──────────────────────┘
-                                                  │ block
-                          ┌───────────────────────▼──────────────────────┐
-                          │  2 constant system lorebook entries (per char)│
-                          └───────────────────────┬──────────────────────┘
-                                                  │ injected by Marinara every turn
-                                                  ▼
-                                         Next generation turn
+ Marinara ──── new reply ───▶ Memory Extender sidecar (localhost:3001)
+    ▲                           save commands · analyze · tier · assemble
+    │                                          │
+    └── lorebook: 2 always-on entries ◀────────┘
+        (added to every prompt for that character)
 ```
 
 Analysis runs on your **local model** (Ollama by default) — no key, nothing leaves your machine; an external OpenAI-compatible API is an optional fallback. Your normal chat LLM calls still go straight from Marinara to your provider; the sidecar never proxies them.
@@ -36,7 +33,7 @@ Analysis runs on your **local model** (Ollama by default) — no key, nothing le
 
 ## Prerequisites
 
-- [Marinara Engine](https://github.com/Pasta-Devs/Marinara-Engine) installed and running
+- [Marinara Engine](https://github.com/Pasta-Devs/Marinara-Engine) **2.3.4 or later**, on the same computer
 - Node.js 20+
 - A local model server for analysis. [Ollama](https://ollama.com) is the default — the launcher offers to pull the chat model (`dolphin3:8b`) and the embedder (`nomic-embed-text`) for you. **Any OpenAI-compatible server also works** (KoboldCpp, LM Studio, llama.cpp): point `MARINARA_EXTENDER_LOCAL_URL` at it (e.g. `http://127.0.0.1:5001/v1`) and the launcher skips the Ollama steps. An external OpenAI-compatible API key is an optional fallback.
 
@@ -74,15 +71,28 @@ ollama pull nomic-embed-text
 
 …or set `MARINARA_EXTENDER_LOCAL_URL` to any OpenAI-compatible backend (LM Studio, KoboldCpp, llama.cpp) instead — see [Environment variables](#environment-variables).
 
-### 2. Install the extension — once
+### 2. Start Marinara
 
-Open **[http://127.0.0.1:3001/setup](http://127.0.0.1:3001/setup)** and **download the loader**. In Marinara → Settings → Extensions, add a new extension named **Marinara Extender** and **upload that file**.
+Start Marinara as usual. Either can be started first; the sidecar waits for Marinara. There is nothing to install or switch on inside it.
 
-You only do this once. The loader pulls the live extension from your running server every time Marinara loads, so future updates just need a Marinara reload — never another upload. (Prefer the whole file? The setup page also offers the full extension as an offline fallback, but you'd re-upload it on every update.)
+Open **[http://127.0.0.1:3001/setup](http://127.0.0.1:3001/setup)** to check. It shows whether the sidecar is connected to Marinara and whether the local model is ready. If Marinara isn't at its default address (`http://127.0.0.1:7860`), set `MARINARA_EXTENDER_ENGINE_URL` in `memory-extender/.env` and restart the sidecar.
 
-### 3. Open any character chat
+### 3. Chat with any character
 
-That's it. The extension detects the active character and chat automatically and starts working from the first response. (If the panel button doesn't appear, the server isn't running — start it and reload Marinara.)
+Every chat is remembered from then on. New memories usually reach the character a reply or two later, because they are analyzed after each reply. To see what has been saved, open the memory browser at **[http://127.0.0.1:3001/memory](http://127.0.0.1:3001/memory)**.
+
+Chats from before you installed the Extender are not read automatically. See [Remembering past chats](#remembering-past-chats).
+
+### Coming from the old browser extension?
+
+Marinara 2.3.4 removed browser extensions, and the sidecar now does that job by itself. Your memories are kept, and there is nothing to reinstall: update the sidecar and Marinara, then start both. The old `≡` panel is gone; use the memory browser instead.
+
+### If nothing is being remembered
+
+- **Check the setup page.** It names the problem if the sidecar can't reach Marinara, or if remembering is switched off.
+- **Look at the top of the memory browser.** It shows when a reply was last captured.
+- **Make sure the local model is running.** Without one, or an external API key, only what a character saves with a `[remember:]` command is kept.
+- **Check the character's lorebook in Marinara.** It should be enabled, with its two entries switched on.
 
 ---
 
@@ -110,6 +120,8 @@ That's it. The extension detects the active character and chat automatically and
 
 | Variable | Default | Description |
 | --- | --- | --- |
+| `MARINARA_EXTENDER_ENGINE_URL` | `http://127.0.0.1:7860` | Where Marinara is running. |
+| `MARINARA_EXTENDER_ENGINE_BASIC_AUTH` | — | `user:pass`, if your Marinara asks for a login. |
 | `MARINARA_EXTENDER_PORT` | `3001` | Port the server listens on (binds `127.0.0.1` only). |
 | `MARINARA_EXTENDER_DATA` | `<install>/data` | Where YAML files are stored (resolved relative to the install). |
 | `MARINARA_EXTENDER_POLLER` | on | Watches Marinara for finished turns. This is what captures memories, so `0` stops new chats being remembered. Left unset, it stays off on Marinara versions before 2.3.4, where the old browser extension does this job. If you run a second copy of the server, set `0` there. |
@@ -193,36 +205,41 @@ Raw beats are moments; a story is how they connect. The **recap layer** consolid
 - **Through-line arcs** — a background pass clusters related beats across scenes into a cross-scene arc the engine can't produce on its own.
 - **Surfaced by meaning** — recaps are matched to the moment by relevance *and* embedding similarity, so the right "Story so far" appears even when the conversation doesn't share keywords with its label.
 
-Superseded or hand-deleted memories tier down to **cold** (recoverable), never destroyed — restore them from the panel's **Retired** / **Recently deleted** sections.
+Superseded or hand-deleted memories tier down to **cold** (recoverable), never destroyed — restore them from **Recently deleted** or **Discarded by the system** in the memory browser.
 
 ---
 
-## Ledger panel
+## Memory browser
 
-Click the `≡` button in the chat header to open the ledger panel. It has four tabs:
+Open **[http://127.0.0.1:3001/memory](http://127.0.0.1:3001/memory)**, or press `M` in the launcher window. Pick a character, or **Global** for memories every character shares, and you can:
 
-- **Memory** — threads, topics, agenda, and bookmarks. A **Chat | Character** toggle switches between *this conversation's* memory and the character's *durable, cross-chat* memory; groups are collapsible and **sortable** (newest / most-used / oldest). Create entries, mark threads done (hidden from the loader once done), and delete. **Delete is recoverable** — it moves the entry to a **Recently deleted** list (restore any time; permanently erasing takes a second, deliberate step). A **Retired** section shows facts the reconciliation curator superseded, with one-click restore.
-- **Import** — pull memory out of past conversations (see below) and analyze pasted prose/story text into emotional beats.
-- **Pending** — speakers from imports that didn't match a known character. Route each to a card (or create one) so its memories file correctly; once mapped, future imports route that name automatically.
-- **Settings** — toggles, identity/relink tools, and maintenance (cleanup, etc.).
-
-Both chat- and character-scope memory are managed here via the scope toggle; global entries are managed via the API (see below).
+- **Search, edit and delete** memories. Deleting is recoverable: the memory moves to **Recently deleted**, where you can restore it. Erasing it for good is a separate step.
+- **Ask why** a memory was or wasn't used.
+- **Restore** memories the system retired, under **Discarded by the system**, and review the ones it wasn't sure about.
 
 ---
 
-## Importing past chats
+## Remembering past chats
 
-The **Import** tab lists the character's other chats and turns them into persistent memory at the same granularity as a live conversation — running the full sentiment pipeline to extract emotional beats (with their motivations and relational dynamics), not just a shallow summary.
+There is no button for this yet, but the sidecar can read back through your chat history from a date you choose. It analyzes every reply with your model, so a long history can take hours. Try a dry run first: it counts the replies and changes nothing.
 
-- **Import one** — analyze a single chat into beats + retrievable entries.
-- **Import all** — analyze every listed chat sequentially, with honest progress and a cost estimate up front. Long runs are resumable, and re-importing a chat cleanly replaces its prior entries.
-- **Story / prose** — paste narrative text and assign its speakers to characters; unrecognized speakers land in the **Pending** tab rather than being dropped.
+**Windows (PowerShell):**
 
-Imported entries go into the **character scope**, so they're available across all future chats with that character.
+```powershell
+$body = @{ from = "2026-01-01"; dryRun = $true } | ConvertTo-Json
+Invoke-RestMethod http://127.0.0.1:3001/api/backfill -Method Post -ContentType application/json -Body $body
+```
 
-The import calls an LLM to analyze each conversation. By default it uses your **local model** (Ollama, `dolphin3:8b`) — no API key needed. If local inference is unavailable, it falls back to the external API, which requires `MARINARA_EXTENDER_API_KEY`. See [Environment variables](#environment-variables).
+**macOS / Linux:**
 
-> **Note:** Because imports write to the character scope, they can't easily be undone in bulk. Individual entries can always be deleted via the management API.
+```bash
+curl -X POST http://127.0.0.1:3001/api/backfill -H 'content-type: application/json' \
+  -d '{"from":"2026-01-01","dryRun":true}'
+```
+
+To run it for real, remove `dryRun`. Add `to` for an end date, or `chatId` for a single chat. Follow progress at [http://127.0.0.1:3001/api/backfill](http://127.0.0.1:3001/api/backfill). Running the same dates twice is safe.
+
+By default this uses your **local model**, with no API key needed. If that isn't available it uses the external API, which needs `MARINARA_EXTENDER_API_KEY` and may cost money. See [Environment variables](#environment-variables).
 
 ---
 
@@ -262,6 +279,7 @@ POST   /api/process-turn      { characterId, chatId, turnNumber, messageText }
 ### Beats & imports
 
 ```http
+POST   /api/backfill          { from, to?, chatId?, dryRun? } — read past chats into memory; GET for progress
 POST   /api/estimate-beats    # pre-flight cost estimate (chunk + classify, no LLM)
 POST   /api/analyze-beats     # analyze a chat into emotional beats (NDJSON progress stream)
 POST   /api/ingest-story      # analyze pasted prose, with per-speaker assignment
@@ -291,9 +309,7 @@ GET    /api/identity          # + POST /api/identity/relink, PATCH /api/identity
 ### Setup (browser-facing)
 
 ```http
-GET    /setup                 # one-stop install page
-GET    /loader.js             # the paste-once extension loader
-GET    /marinara-extender.js  # the full extension file
+GET    /setup                 # setup page: connection status and model settings
 GET    /rewrite-assistant.js  # serves a local Rewrite Assistant build for its auto-update loader (needs MARINARA_RWA_PATH)
 POST   /api/save-key          { apiKey } — store the optional external API key in .env
 GET    /api/config            # current model/connection config (powers the setup-page form)
@@ -342,7 +358,7 @@ data/
 └── .snapshots/                  # automatic index snapshots taken before destructive ops
 ```
 
-Indexes update automatically on every create/patch/delete; don't hand-edit them — edit the entry YAML files directly if needed. Full backups land in a sibling `marinara-extender-backups/` folder (via the Settings "Back up my memories" button or `POST /api/backup`).
+Indexes update automatically on every create/patch/delete; don't hand-edit them — edit the entry YAML files directly if needed. Full backups land in a sibling `marinara-extender-backups/` folder (via `POST /api/backup`).
 
 ---
 

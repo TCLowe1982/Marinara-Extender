@@ -4,7 +4,7 @@
 
 // PERSONA vs PERSON (qhej) — the store could not say WHICH Thomas.
 //
-// TC is from Nodaway County, Missouri. His in-character persona Thomas is from
+// The human is from one place. Their in-character persona Thomas is from another:
 // Independence, MO. Three user_topics entries place "the user" in Texas, all
 // three sourced from RP dialogue — a character's line filed as biography of the
 // human. resolveFactTarget has carried a persona branch since it was written,
@@ -94,7 +94,7 @@ describe("persona facts are marked as persona facts", () => {
       identityKey: "thomas_char", fallbackChatId: "chat-1",
       characterName: "Thomas", personaName: "Thomas",
     };
-    const t = await resolveFactTarget(fact({ fact: "Thomas is an Army veteran", subject: "Thomas" }), collision);
+    const t = await resolveFactTarget(fact({ fact: "Thomas is a lighthouse keeper", subject: "Thomas" }), collision);
     expect(t?.subjects).toEqual([{ name: "Thomas", kind: "persona" }]);
   });
 

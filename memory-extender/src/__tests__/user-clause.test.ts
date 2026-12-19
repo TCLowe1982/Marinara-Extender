@@ -4,9 +4,9 @@
 
 // MarinaraExtender-2tro — the summarizer drops the user's clause.
 //
-// The two fixtures below are REAL entries from the live store, found by the np4b
-// confound sweep. They are kept verbatim (content vs summary) because the failure
-// is not hypothetical and a paraphrased fixture would not prove the fix.
+// The two fixtures below copy the SHAPE of real entries from the live store, found by the np4b
+// confound sweep. The words are invented; the structure (content vs summary) is the
+// one that really failed, which is what the fix has to handle.
 //
 // The negative cases matter as much as the positives: this pass writes an
 // attribution into permanent memory, so it must stay silent whenever it is not
@@ -23,20 +23,20 @@ function fact(text: string, f: string, over: Partial<AmbientFact> = {}): Ambient
 
 describe("splitClauses", () => {
   it("splits on a coordinating conjunction", () => {
-    expect(splitClauses("I was in the Army, and Mari is Polish.")).toEqual([
-      "I was in the Army",
+    expect(splitClauses("I was in the choir, and Mari is Polish.")).toEqual([
+      "I was in the choir",
       "Mari is Polish",
     ]);
   });
 
   it("splits on sentence enders, including mid-sentence question marks", () => {
     expect(
-      splitClauses("It was my fourth sapper stakes, and Sgt Roger's 6th? 7th? Sgt Lynn had done it 5 times."),
+      splitClauses("It was my fourth spelling bee, and Dr Harper's 6th? 7th? Dr Quill had done it 5 times."),
     ).toEqual([
-      "It was my fourth sapper stakes",
-      "Sgt Roger's 6th",
+      "It was my fourth spelling bee",
+      "Dr Harper's 6th",
       "7th",
-      "Sgt Lynn had done it 5 times",
+      "Dr Quill had done it 5 times",
     ]);
   });
 
@@ -46,51 +46,51 @@ describe("splitClauses", () => {
 });
 
 describe("keepUserClause — the verified fact-loss cases", () => {
-  it("restores the Army clause (utopic-wzgh3ilg)", () => {
-    const text = "I was in the Army, and Mari is Polish.";
+  it("restores the choir clause (utopic-wzgh3ilg)", () => {
+    const text = "I was in the choir, and Mari is Polish.";
     const out = keepUserClause([fact(text, "Mari is Polish", { subject: "Mari" })], {
       userText: text,
     });
-    expect(out[0]!.fact).toBe("[user: I was in the Army] Mari is Polish");
+    expect(out[0]!.fact).toBe("[user: I was in the choir] Mari is Polish");
   });
 
-  it("restores the sapper-stakes clause (utopic-jakzyxe9), recognising the third party by roster", () => {
+  it("restores the spelling-bee clause (utopic-jakzyxe9), recognising the third party by roster", () => {
     // No subject on the fact — the roster is what establishes that the survivor
     // belongs to someone else.
-    const text = "It was my fourth sapper stakes, and Sgt Roger's 6th? 7th? Sgt Lynn had done it 5 times.";
+    const text = "It was my fourth spelling bee, and Dr Harper's 6th? 7th? Dr Quill had done it 5 times.";
     const out = keepUserClause(
       [
         fact(
           text,
-          "Sgt Roger has completed sapper stakes between 6th and 7th time; Sgt Lynn has completed it 5 times.",
+          "Dr Harper has completed spelling bee between 6th and 7th time; Dr Quill has completed it 5 times.",
         ),
       ],
-      { userText: text, thirdParties: ["Sgt Roger", "Sgt Lynn"] },
+      { userText: text, thirdParties: ["Dr Harper", "Dr Quill"] },
     );
     expect(out[0]!.fact).toBe(
-      "[user: It was my fourth sapper stakes] Sgt Roger has completed sapper stakes between 6th and 7th time; Sgt Lynn has completed it 5 times.",
+      "[user: It was my fourth spelling bee] Dr Harper has completed spelling bee between 6th and 7th time; Dr Quill has completed it 5 times.",
     );
   });
 
   it("prefixes rather than appends, so the clause survives the 120-char summary cap", () => {
-    const text = "I was in the Army, and Mari is Polish.";
+    const text = "I was in the choir, and Mari is Polish.";
     const out = keepUserClause([fact(text, "Mari is Polish", { subject: "Mari" })], { userText: text });
-    expect(out[0]!.fact.slice(0, 120)).toContain("Army");
+    expect(out[0]!.fact.slice(0, 120)).toContain("choir");
   });
 });
 
 describe("keepUserClause — does not fire", () => {
   it("when the model already returned the user's half as its own fact", () => {
     // The correct behaviour after the prompt fix. Amending here would duplicate it.
-    const text = "I was in the Army, and Mari is Polish.";
+    const text = "I was in the choir, and Mari is Polish.";
     const out = keepUserClause(
       [
         fact(text, "Mari is Polish", { subject: "Mari" }),
-        fact(text, "The user served in the Army", { subject: "user" }),
+        fact(text, "The user sang in the choir", { subject: "user" }),
       ],
       { userText: text },
     );
-    expect(out.map((f) => f.fact)).toEqual(["Mari is Polish", "The user served in the Army"]);
+    expect(out.map((f) => f.fact)).toEqual(["Mari is Polish", "The user sang in the choir"]);
   });
 
   it("when the clause is a CHARACTER's first-person dialogue, not the user's", () => {
@@ -104,18 +104,18 @@ describe("keepUserClause — does not fire", () => {
   });
 
   it("when the user's clause was reworded rather than lost", () => {
-    const text = "I served in the Army, and Mari is Polish.";
+    const text = "I sang in the choir, and Mari is Polish.";
     const out = keepUserClause(
-      [fact(text, "TC served in the Army", { subject: "Mari" })],
-      { userText: text, userForms: ["tc", "tc lowe"] },
+      [fact(text, "TJ sang in the choir", { subject: "Mari" })],
+      { userText: text, userForms: ["tj", "tj rivers"] },
     );
-    expect(out[0]!.fact).toBe("TC served in the Army");
+    expect(out[0]!.fact).toBe("TJ sang in the choir");
   });
 
   it("when the fact keeps first-person phrasing", () => {
-    const text = "I was in the Army, and Mari is Polish.";
-    const out = keepUserClause([fact(text, "I was in the Army", { subject: "Mari" })], { userText: text });
-    expect(out[0]!.fact).toBe("I was in the Army");
+    const text = "I was in the choir, and Mari is Polish.";
+    const out = keepUserClause([fact(text, "I was in the choir", { subject: "Mari" })], { userText: text });
+    expect(out[0]!.fact).toBe("I was in the choir");
   });
 
   it("when the summary is about the user with the subject left IMPLICIT", () => {
@@ -124,9 +124,9 @@ describe("keepUserClause — does not fire", () => {
     // absent user as a dropped one would prefix a redundant clause onto a
     // perfectly healthy memory.
     const cases: [string, string][] = [
-      ["english is a garbage language and i say that as someone who speaks three of them.", "Speaks three languages"],
-      ["I was medicated through high school, but I had to go off my meds to join up.", "Was medicated through high school but had to stop medication to enlist in the military."],
-      ["I generally don't take my meds till after breakfast, which is after workout and shower.", "Takes meds after breakfast, which comes after working out and showering"],
+      ["german is a strange language and i say that as someone who speaks three of them.", "Speaks three languages"],
+      ["I was homeschooled through tenth grade, but I had to switch to a regular school to join the orchestra.", "Was homeschooled through tenth grade but had to switch to a regular school to join the orchestra."],
+      ["I generally don't water my plants till after breakfast, which is after coffee and the crossword.", "Waters plants after breakfast, which comes after coffee and the crossword"],
     ];
     for (const [text, summary] of cases) {
       const out = keepUserClause([fact(text, summary)], { userText: text });
@@ -146,9 +146,9 @@ describe("keepUserClause — does not fire", () => {
   });
 
   it("when nothing establishes that the survivor is about someone else", () => {
-    // Same sentence as the Army fixture, but with no subject and no roster. The
+    // Same sentence as the choir fixture, but with no subject and no roster. The
     // pass stays silent rather than guessing from the leading capital.
-    const text = "I was in the Army, and Mari is Polish.";
+    const text = "I was in the choir, and Mari is Polish.";
     const out = keepUserClause([fact(text, "Mari is Polish")], { userText: text });
     expect(out[0]!.fact).toBe("Mari is Polish");
   });
@@ -172,11 +172,11 @@ describe("keepUserClause — does not fire", () => {
   });
 
   it("twice on the same fact — the repair is idempotent", () => {
-    const text = "I was in the Army, and Mari is Polish.";
+    const text = "I was in the choir, and Mari is Polish.";
     const opts = { userText: text, thirdParties: ["Mari"] };
     const once = keepUserClause([fact(text, "Mari is Polish")], opts);
     const twice = keepUserClause(once, opts);
-    expect(twice[0]!.fact).toBe("[user: I was in the Army] Mari is Polish");
+    expect(twice[0]!.fact).toBe("[user: I was in the choir] Mari is Polish");
   });
 });
 
@@ -202,7 +202,7 @@ describe("keepUserClause — bounds", () => {
   });
 
   it("returns the input untouched when there is no user text", () => {
-    const text = "I was in the Army, and Mari is Polish.";
+    const text = "I was in the choir, and Mari is Polish.";
     const facts = [fact(text, "Mari is Polish")];
     expect(keepUserClause(facts, { userText: "" })).toBe(facts);
   });
@@ -210,7 +210,7 @@ describe("keepUserClause — bounds", () => {
 
 describe("userSpokenLines", () => {
   it("keeps only the User: lines from a scene transcript", () => {
-    const scene = "User: I was in the Army.\n\nScene: Mari smiles. I am Polish, she says.\n\nUser: Right.";
-    expect(userSpokenLines(scene)).toBe("I was in the Army.\nRight.");
+    const scene = "User: I was in the choir.\n\nScene: Mari smiles. I am Polish, she says.\n\nUser: Right.";
+    expect(userSpokenLines(scene)).toBe("I was in the choir.\nRight.");
   });
 });

@@ -46,8 +46,8 @@ describe("subject validity — the q5pk population, as fixtures", () => {
 
   // The names in the same population that ARE real referents and must survive.
   it.each([
-    "Thomas", "holyknight3", "Ashley", "opie", "The Doctor", "TC",
-    "River Song", "Rebecca Collier", "Jack Harkness", "real-thomas",
+    "Thomas", "nightowl7", "Ashley", "pip", "The Doctor", "TC",
+    "River Song", "Rebecca Collier", "Jack Harkness", "real-sam",
   ])("accepts %j", (name) => {
     expect(rejectSubjectName(name)).toBeNull();
     expect(makeSubject(name)).toEqual({ name });

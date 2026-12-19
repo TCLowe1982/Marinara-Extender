@@ -4,9 +4,9 @@
 
 > ## ⛔ Read the Engine from the RIGHT COPY
 >
-> **The live install is `C:\Users\holyk\AppData\Local\MarinaraEngine`** (v2.5.3, tag `v2.5.3` at `6e367fca6`, detached HEAD, built 2026-12-19; was v2.5.0 at `7e2823696`). Bumps are tag-pinned by hand (back up `packages/server/data`, `git checkout v<x>`, then `start.bat --skip-update`; since v2.5.3 there are no `engine-patches/` to re-apply); the launcher's own auto-update fails its snapshot with EPERM on a symlink and skips itself. It serves `127.0.0.1:7860` by running `node packages/server/dist/index.js`, so a process listing shows only the relative path `dist/index.js` - **that is not enough to tell you which copy is running.**
+> **The live install is `%LOCALAPPDATA%\MarinaraEngine`** (v2.5.3, tag `v2.5.3` at `6e367fca6`, detached HEAD, built 2026-12-19; was v2.5.0 at `7e2823696`). Bumps are tag-pinned by hand (back up `packages/server/data`, `git checkout v<x>`, then `start.bat --skip-update`; since v2.5.3 there are no `engine-patches/` to re-apply); the launcher's own auto-update fails its snapshot with EPERM on a symlink and skips itself. It serves `127.0.0.1:7860` by running `node packages/server/dist/index.js`, so a process listing shows only the relative path `dist/index.js` - **that is not enough to tell you which copy is running.**
 >
-> `d:\Entertainment\Wip\Projects\Marinara-Engine` is a **stale 2.4.1 clone**, marked with `_STALE_READ_ME_FIRST.md` and kept only for four unpushed commits (preserved at `engine-patches/legacy-2.4.1-branches/`). Its schema shows **six** slots ending at `game-world-map`, and it carries an older anchor of the `8pwc` CLI-path patch.
+> The sibling `Marinara-Engine` folder next to this repo is a **stale 2.4.1 clone**, marked with `_STALE_READ_ME_FIRST.md` and kept only for four unpushed commits (preserved at `engine-patches/legacy-2.4.1-branches/`). Its schema shows **six** slots ending at `game-world-map`, and it carries an older anchor of the `8pwc` CLI-path patch.
 >
 > On 2026-09-07 a session read the D: clone and told the maintainer `home-browser-tab` was "one Engine bump away". It was already live. **Verify every Engine claim against the AppData path.**
 

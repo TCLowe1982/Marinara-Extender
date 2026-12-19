@@ -129,7 +129,7 @@ export function secondPersonEnabled(): boolean {
 //   USER BLOCK, second person   "you" said by the user is NEVER the user.
 //     The speaker is one known person, so "not about the speaker" names exactly
 //     who it is not. This is the qhej/hhdr failure — three user_topics rows put
-//     TC in Texas because a character's line was filed as his biography — and
+//     the user in Texas because a character's line was filed as their biography — and
 //     admitting second person is precisely what would scale it. Refused here.
 //
 //   CHARACTER BLOCK, second person   NOT enforceable, and the slice-1 note
@@ -431,7 +431,7 @@ function looksLikeJson(s: string): boolean {
   return t.startsWith("[") || t.startsWith("{");
 }
 
-// Declared user forms (egj3), so a fact phrased "TC served in the Army" is
+// Declared user forms (egj3), so a fact phrased "TJ sang in the choir" is
 // recognised as already carrying the user. Dynamically imported — same reason as
 // auth-cache above, and it keeps the pure clause logic free of storage I/O.
 // Never throws: a missing or unreadable declaration just means no extra forms.

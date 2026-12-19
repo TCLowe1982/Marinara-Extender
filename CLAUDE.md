@@ -53,7 +53,11 @@ bd close <id>         # Complete work
 
 **These amend the mandatory workflow above.** (Kept here, *outside* the beads-managed block, so a `bd` regen can't drop them.)
 
-- **SKIP `bd dolt push`.** This project does not use Dolt and never has — `bd dolt remote list` reports "No remotes configured", so the command in step 4 always fails. It is boilerplate from the beads-managed block, not a step anyone dropped. Beads data travels in `.beads/issues.jsonl` via git, so a plain `git push` is the whole job. Do not "fix" this by adding a remote.
+- **SKIP `bd dolt push`.** This project does not use Dolt and never has — `bd dolt remote list` reports "No remotes configured", so the command in step 4 always fails. It is boilerplate from the beads-managed block, not a step anyone dropped. A plain `git push` is the whole job. Do not "fix" this by adding a remote.
+
+- **The issue tracker is LOCAL ONLY** (2026-12-19). This repository is public and the issue notes are private working notes, so `.beads/issues.jsonl` is gitignored and `bd`'s `export.git-add` is off. Never force-add it. Git therefore does not back the issues up; `.beads/` on this machine is the only copy.
+
+- **Nothing personal in tracked files.** Fixtures, comments, docs and commit messages use invented names, places and chat lines. Copy the shape of a real entry, never its words.
 
 - **Restart the sidecar whenever you need to** (TC, 2026-08-04, standing). Do not ask, and do not leave work sitting behind a stale process. **Rebuild first** (`npm run build`), then kill the listener on 3001; `start.ps1`'s watchdog relaunches it within ~10s onto the current `dist`.
 

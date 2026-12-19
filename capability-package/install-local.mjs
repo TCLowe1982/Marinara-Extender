@@ -35,7 +35,7 @@ const dist = join(root, "dist");
 
 const arg = (f) => { const i = process.argv.indexOf(f); return i > -1 ? process.argv[i + 1] : undefined; };
 const DRY = process.argv.includes("--dry-run");
-const ENGINE = arg("--engine") ?? "C:/Users/holyk/AppData/Local/MarinaraEngine";
+const ENGINE = arg("--engine") ?? join(process.env.LOCALAPPDATA ?? "", "MarinaraEngine");
 
 const CP = join(ENGINE, "packages", "server", "data", "capability-packages");
 const REGISTRY = join(CP, "installed.json");

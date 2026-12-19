@@ -71,7 +71,7 @@ const { classifyChangelog, OPENER_FLOOR, DIALOGUE_CEILING } = await import("../d
 const args = process.argv.slice(2);
 const SHOW = args.includes("--show");
 const ENGINE = (args.find((a) => a.startsWith("--engine=")) ?? "").split("=")[1]
-  ?? "d:/Entertainment/Wip/Projects/Marinara-Engine";
+  ?? "../../Marinara-Engine";
 
 // The six the sizing pass confirmed by hand, and the two ABOUT-WORK beats it ruled
 // must survive. Listed by id rather than re-derived, so the bench cannot quietly

@@ -56,7 +56,7 @@ describe("echoesAnExample", () => {
 
   it("does not fire on a motivation that merely shares a word with an example", () => {
     // "afraid", "reveals", "night" are ordinary words and must stay usable.
-    expect(echoesAnExample("is afraid the sapper stakes will be cancelled again")).toBe(false);
+    expect(echoesAnExample("is afraid the spelling bee will be cancelled again")).toBe(false);
     expect(echoesAnExample("reveals she has never driven the Porsche herself")).toBe(false);
     expect(echoesAnExample("asks him to stay the night because the storm has closed the road")).toBe(false);
   });

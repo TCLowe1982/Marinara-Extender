@@ -11,7 +11,7 @@
 // two and is thereby asserted to be about someone it is not. Both directions
 // have been confirmed by hand:
 //
-//   ctopic-bd3nqxku  "TC's sons: Henry Warren and Malcolm Bradley Collier"
+//   ctopic-bd3nqxku  "The user's children: <two names> Collier"
 //                    the user's real children, filed as character lore, with the
 //                    CHARACTER's surname attached. Deleted 2026-08-04.
 //   utopic-n9gjyuap  "Thomas's sister is Rebecca 'Becky' Collier"

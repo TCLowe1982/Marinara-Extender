@@ -285,7 +285,7 @@ export async function listCharacters(): Promise<Record<string, unknown>[]> {
  * The player's PERSONAS (qhej). Distinct from characters: a persona is who the
  * HUMAN is playing, and every chat row names one via `personaId`. Without this
  * the store cannot tell a fact about the persona "Thomas" from a fact about the
- * human — the gap that filed three RP lines about Texas as biography of TC.
+ * human — the gap that filed three RP lines about Texas as biography of the user.
  *
  * GET /api/characters/personas/list returns a bare array of persona objects
  * (name, personaVersion, description, … at the TOP level — unlike characters,

@@ -55,7 +55,7 @@ describe("classifyChangelog — must NOT fire (the expensive direction)", () => 
   });
 
   it("spares ordinary RP prose", () => {
-    const text = `Mari's hand shot to TC's wrist — not to stop him, but to hold on, fingers wrapping around the bone of it. She didn't look up. "Don't," she said, and it wasn't a command so much as a request she had no other words for.`;
+    const text = `Ottoline's hand shot to the rail — not to stop, but to hold on, knuckles white against the rope. She didn't look up. "Wait," she said, and it was less an order than a request.`;
     expect(isChangelog(text)).toBe(false);
   });
 

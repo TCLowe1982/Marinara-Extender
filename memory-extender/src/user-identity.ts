@@ -12,9 +12,9 @@
 //
 //   "thomas" points at 11 entities — a character, the user, and extraction
 //   noise — so the ambiguity bound suppresses it entirely. Safe, but wrong:
-//   Thomas Lowe, Thomas Charles Lowe and TC Lowe are one real person.
+//   Thomas Rivers, Thomas James Rivers and TJ Rivers are one real person.
 //
-//   Nothing in the text can fix that. "Collier" and "Lowe" NEVER co-occur in a
+//   Nothing in the text can fix that. "Collier" and "Rivers" NEVER co-occur in a
 //   single entry anywhere in the store, so no amount of corpus analysis can
 //   separate the character from the user. The discriminator has to come from
 //   outside, and the user is holding it.
@@ -33,7 +33,7 @@ import { atomicWriteFile_UNLOCKED_takeSerializedWriteYourself, getDataDir, readY
 
 export interface UserIdentity {
   version: 1;
-  /** Display form, e.g. "TC Lowe". */
+  /** Display form, e.g. "TJ Rivers". */
   canonical: string;
   /**
    * Every surface form that means the user. Lowercased on write.
@@ -47,7 +47,7 @@ export interface UserIdentity {
   /**
    * Entities that share a form with the user and are explicitly NOT them.
    *
-   * Without this, a declared "thomas lowe" and an inferred "Thomas Collier"
+   * Without this, a declared "thomas rivers" and an inferred "Thomas Collier"
    * still meet through the token they share. Naming the exclusions is what makes
    * the separation hold — and it is knowledge only the author has, since the
    * corpus contains no evidence either way.
@@ -115,10 +115,10 @@ export function excludedForms(identity: UserIdentity | null): Set<string> {
 /**
  * Cue links contributed by the declaration.
  *
- * Every declared form reaches every other, in both directions, so "tc" finds
- * entries that say "Thomas Lowe" and vice versa. Multi-word forms also register
+ * Every declared form reaches every other, in both directions, so "tj" finds
+ * entries that say "Thomas Rivers" and vice versa. Multi-word forms also register
  * their individual tokens — a cue is a loose bag of words, and someone typing
- * "what did Lowe say" is asking about the user.
+ * "what did Rivers say" is asking about the user.
  *
  * Tokens shared with an EXCLUDED entity are deliberately left out. "thomas" is
  * the obvious case: it belongs to both the user and the character, so linking it
@@ -136,7 +136,7 @@ export function userCueLinks(identity: UserIdentity | null): Map<string, string[
 
   // A form identifies the user only if something in it distinguishes them from
   // what they disclaimed. "thomas" alone is shared with the character and is
-  // dropped; "thomas lowe" keeps a token the character does not have, so it
+  // dropped; "thomas rivers" keeps a token the character does not have, so it
   // stays. Requiring EVERY token to be unshared would throw away the very forms
   // that do the disambiguating.
   const safe = [...forms].filter((f) => f.split(" ").some((t) => !excludedTokens.has(t)));

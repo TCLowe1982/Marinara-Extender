@@ -67,8 +67,8 @@ elevation on this machine, `mklink /J` does not, and Node's resolver follows bot
 identically.
 
 ```powershell
-$link   = 'C:\Users\holyk\AppData\Local\MarinaraEngine\packages\server\data\capability-packages\node_modules\@anthropic-ai\claude-agent-sdk-win32-x64'
-$target = 'C:\Users\holyk\AppData\Local\MarinaraEngine\.pnpm\@anthropic-ai+claude-agent-sdk-win32-x64@0.3.235\node_modules\@anthropic-ai\claude-agent-sdk-win32-x64'
+$link   = "$env:LOCALAPPDATA\MarinaraEngine\packages\server\data\capability-packages\node_modules\@anthropic-ai\claude-agent-sdk-win32-x64"
+$target = "$env:LOCALAPPDATA\MarinaraEngine\.pnpm\@anthropic-ai+claude-agent-sdk-win32-x64@0.3.235\node_modules\@anthropic-ai\claude-agent-sdk-win32-x64"
 cmd /c mklink /J "`"$link`"" "`"$target`""
 ```
 

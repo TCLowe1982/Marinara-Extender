@@ -140,7 +140,7 @@ const RULES: { name: string; test: (line: string) => boolean }[] = [
     // `>` ALONE IS NOT A SHELL PROMPT — it is markdown blockquote, and treating it as
     // one was a false positive with teeth. Measured over the store before wiring:
     // this rule was dropping "> Do not proactively suggest breaks, rest, sleep, food,
-    // hydration…" and "> **Domain physics — anal baseline.** Within Mari's domain…",
+    // hydration…" and "> **Domain physics.** Within the character's domain…",
     // both of which are character-card PROSE quoted into a message. A blockquote is
     // how people quote each other; a shell prompt is followed by a command. So the
     // `>` and `$` forms now require a command token after them, and the bare-word

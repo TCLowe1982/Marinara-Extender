@@ -1,6 +1,6 @@
 # Legacy Engine branches rescued from the old D: working copy
 
-Exported 2026-09-07 from `d:\Entertainment\Wip\Projects\Marinara-Engine`, a
+Exported 2026-09-07 from a local `Marinara-Engine` clone, a
 **2.4.1-era clone that is NOT the running Engine**. See `_STALE_READ_ME_FIRST.md`
 at that copy's root.
 

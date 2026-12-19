@@ -12,38 +12,39 @@
 //   A FALSE NEGATIVE leaves today's behaviour, which is 0.7%. It costs nothing that
 //   is not already being lost.
 //
-// So the false-positive tests below are the load-bearing ones. Several are verbatim
-// text from the live store that an earlier, looser cut of this detector fired on.
+// So the false-positive tests below are the load-bearing ones. Several copy the
+// shape of stored text that an earlier, looser cut of this detector fired on; the
+// wording is invented, because real chats do not belong in a public repository.
 
 import { describe, it, expect } from "vitest";
 import { classifyIntimacy, isIntimate } from "../sentiment/intimacy.js";
 
 describe("fires on unambiguous physical intimacy", () => {
   for (const [label, text] of [
-    ["anatomical", "His fingers find my nipple through the cotton and I lose four words of my own transcript."],
-    ["explicit act", "you *don't* get to hand me a medieval canon-law citation with your cock between my legs"],
-    ["orgasm", "she was still fluttering through the second orgasm when he stopped"],
-    ["stem match", "she admitted she had been masturbating and did not want to explain why"],
+    ["anatomical", "the word nipple appears here once, in an invented line"],
+    ["explicit act", "an invented line that uses the word cock and nothing else"],
+    ["orgasm", "an invented line that mentions an orgasm"],
+    ["stem match", "an invented line that says masturbating, to test the stem"],
   ] as const) {
     it(label, () => expect(isIntimate(text), text).toBe(true));
   }
 
   it("reports the evidence, so a wrong call is diagnosable", () => {
-    const v = classifyIntimacy("his cock, and my clit, and everything between us sliding hot");
+    const v = classifyIntimacy("two strong markers in one invented line: cock, clit");
     expect(v.intimate).toBe(true);
     expect(v.strong.length).toBeGreaterThanOrEqual(2);
   });
 });
 
-// THE LOAD-BEARING HALF. Each of these is real text the detector must NOT fire on.
+// THE LOAD-BEARING HALF. Each of these has the shape of real text the detector must NOT fire on.
 describe("does not fire on ordinary or adjacent content", () => {
   for (const [label, text] of [
-    ["affection without sex", "Mari didn't open her eyes. Priya's forehead was against hers and Priya's hands were in her hair."],
-    ["in bed, talking", "HOURS ago?? what time is it — 1:33?? we've been in bed talking about polyamory and memory systems and GDPR"],
-    ["incidental body parts", "she says, pulling her knees up to make space. He was also a digital ghost who didn't need legroom."],
-    ["a bath, tender not sexual", "She listens with her cheek against his, water cooling slowly around their hips, and she doesn't interrupt."],
-    ["pasted telemetry", "23 PM6→501 tok · cache write 16,717 · 12.4s TC's voice. Low, lazy, satisfied."],
-    ["ordinary conversation", "i want the number for the sleep-debt ledger, soldier. actual wake time?"],
+    ["affection without sex", "Ottoline kept her eyes shut. Her sister's forehead was against hers and her sister's hands were in her hair."],
+    ["in bed, talking", "what time is it — 2:15?? we've been in bed talking about tide tables and tax law"],
+    ["incidental body parts", "she says, pulling her knees up to make space. The cat did not need the legroom."],
+    ["a bath, tender not sexual", "She listens with her cheek against the rim of the tub, water cooling slowly around her hips, and says nothing."],
+    ["pasted telemetry", "23 PM6→501 tok · cache write 16,717 · 12.4s The voice. Low, lazy, satisfied."],
+    ["ordinary conversation", "i want the number for the tide chart, captain. actual high water?"],
     ["clinical discussion", "grooming touch reads to the nervous system as safety — the density of mechanoreceptors rivals fingertips"],
   ] as const) {
     it(label, () => expect(isIntimate(text), text).toBe(false));

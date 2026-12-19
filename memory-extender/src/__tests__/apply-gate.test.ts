@@ -10,14 +10,14 @@ import { applyGate, domainFlags } from "../apply-gate.js";
 
 describe("domainFlags (trauma lexicon)", () => {
   it("flags trauma-adjacent text", () => {
-    expect(domainFlags("The user's PTSD is connected to events in Samara")).toEqual(["trauma"]);
-    expect(domainFlags("flashbacks from that specific engagement")).toEqual(["trauma"]);
+    expect(domainFlags("The user's PTSD is connected to the shipwreck")).toEqual(["trauma"]);
+    expect(domainFlags("flashbacks from that specific night")).toEqual(["trauma"]);
     expect(domainFlags("history of sexual assault")).toEqual(["trauma"]);
   });
   it("does NOT flag ordinary (incl. pervasive military) facts — avoids flooding the hold lane", () => {
-    expect(domainFlags("Served in Iraq, combat engineer, veteran")).toEqual([]); // war/combat/veteran deliberately excluded
+    expect(domainFlags("Served overseas, combat medic, veteran")).toEqual([]); // war/combat/veteran deliberately excluded
     expect(domainFlags("Mari is the head of the computer science department")).toEqual([]);
-    expect(domainFlags("watersports is a core kink")).toEqual([]); // consensual kink is not trauma
+    expect(domainFlags("being tied up is a core kink")).toEqual([]); // consensual kink is not trauma
   });
   it("uses word boundaries (no substring false hits)", () => {
     expect(domainFlags("therapist-assisted breathing")).toEqual([]); // 'rape' not a substring hit inside 'therapist'? n/a; 'assault' absent

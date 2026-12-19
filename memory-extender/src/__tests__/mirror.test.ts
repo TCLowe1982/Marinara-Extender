@@ -41,7 +41,7 @@ describe("DELIBERATE capture syntax is a feature and is never a mirror line", ()
   // 840 live beats carry one of these and nothing else. Refusing them would
   // break the primary manual-capture path.
   it.each([
-    '[remember: lane="user_topics", content="TC grew up in Nodaway County"]',
+    '[remember: lane="user_topics", content="The user grew up in Maple County"]',
     '[bookmark: topic="batman-manuscript", weight=0.8, why="unresolved"]',
   ])("spares %j", (text) => {
     expect(detectMirror(text)).toBeNull();

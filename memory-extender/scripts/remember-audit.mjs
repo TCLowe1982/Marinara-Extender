@@ -49,8 +49,8 @@ const ROOT = join(PKG, "data", "characters");
 // went to Rome?" is reminiscence, not a save request.
 // IMPERATIVE forms only. The first cut of this matched "remember (that|this|my|
 // our|to|for)" anywhere in the line and reported 11% compliance — which was an
-// artefact, not a finding: "I denied I had PTSD for years, but I remember my
-// freshman year" is reminiscence about the speaker's own past and matched on
+// artefact, not a finding: "I never liked the piano, but I remember my
+// first recital" is reminiscence about the speaker's own past and matched on
 // "remember my". A save request is addressed TO the character, so a first-person
 // "I remember" disqualifies the line no matter what follows it.
 const SAVE_REQUEST = [

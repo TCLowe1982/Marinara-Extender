@@ -20,10 +20,10 @@ const EXEMPT = ["Dr. Mari Zielińska", "Mari", "Priya Chandrasekaran", "TC Lowe"
 
 describe("stripInventedNames — the cases it was built for", () => {
   it("removes a partner who appears nowhere in the source", () => {
-    // beat-b17de10fbe6e, verbatim. "Alexei" and "Kowalski" are in the analysis only.
-    const source = "Your mouth takes mine and for once I have nothing to say. I kiss you back like I've been rationing it.";
+    // The shape of beat-b17de10fbe6e, with an invented source line. "Alexei" and "Kowalski" are in the analysis only.
+    const source = "You kiss me on the harbour wall and for once I have nothing to say. I kiss you back.";
     const r = stripInventedNames(
-      "Dr. Mari Zielińska reveals her vulnerability to Professor Alexei Kowalski after their intimate encounter.",
+      "Dr. Mari Zielińska reveals her vulnerability to Professor Alexei Kowalski after their kiss.",
       source,
       EXEMPT,
     );
@@ -38,7 +38,7 @@ describe("stripInventedNames — the cases it was built for", () => {
   it("collapses a two-token name to ONE placeholder, not two", () => {
     const r = stripInventedNames(
       "She is acknowledged by Dr. Alexei Petrov.",
-      "The word goes through me lower than your hands do.",
+      "The word lands harder than I expected it to.",
       EXEMPT,
     );
     expect(r.text).toBe("She is acknowledged by someone.");
@@ -155,7 +155,7 @@ describe("stripInventedNames — standing down", () => {
 const ENTRY_BODY = [
   "Emotion: vulnerability",
   "",
-  "Motivation: Dr. Mari Zielińska reveals her vulnerability to Professor Alexei Kowalski after their intimate encounter.",
+  "Motivation: Dr. Mari Zielińska reveals her vulnerability to Professor Alexei Kowalski after their kiss.",
   "",
   "Relational dynamics: Mari asks for another kiss from Alexei.",
   "",

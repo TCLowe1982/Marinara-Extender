@@ -1,5 +1,5 @@
 // Marinara Extender
-// Copyright (C) 2026 TC Lowe
+// Copyright (C) 2026 TJ Rivers
 // Licensed under AGPL-3.0-only. See LICENSE.
 
 // The user's declared identity (MarinaraExtender-egj3).
@@ -9,9 +9,9 @@
 // this is asserted by the person who knows, so it is exempt from the bound —
 // while still refusing to link through a name the user has disclaimed.
 //
-// Modelled on the real case: Thomas Lowe / Thomas Charles Lowe / TC Lowe are one
+// Modelled on the real case: Thomas Rivers / Thomas James Rivers / TJ Rivers are one
 // person, "Thomas Collier" is an RP character, and "thomas" alone belongs to the
-// character. Measured, the corpus cannot separate them — Collier and Lowe never
+// character. Measured, the corpus cannot separate them — Collier and Rivers never
 // once co-occur — so nothing here can be learned, only told.
 
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
@@ -34,8 +34,8 @@ afterEach(async () => {
 });
 
 const DECLARED = {
-  canonical: "TC Lowe",
-  aliases: ["Thomas Lowe", "Thomas Charles Lowe", "TC"],
+  canonical: "TJ Rivers",
+  aliases: ["Thomas Rivers", "Thomas James Rivers", "TJ"],
   excludes: ["Thomas Collier"],
 };
 
@@ -45,17 +45,17 @@ describe("storage", () => {
   });
 
   it("round-trips, normalising case and whitespace", async () => {
-    await writeUserIdentity({ canonical: "TC Lowe", aliases: ["  Thomas   LOWE ", "tc"] });
+    await writeUserIdentity({ canonical: "TJ Rivers", aliases: ["  Thomas   RIVERS ", "tj"] });
     const identity = await readUserIdentity();
-    expect(identity?.canonical).toBe("TC Lowe");
-    expect(identity?.aliases).toContain("thomas lowe");
-    expect(identity?.aliases).toContain("tc");
+    expect(identity?.canonical).toBe("TJ Rivers");
+    expect(identity?.aliases).toContain("thomas rivers");
+    expect(identity?.aliases).toContain("tj");
   });
 
   it("always includes the canonical form among the aliases", async () => {
     // Requiring the caller to repeat it is a footgun.
-    const identity = await writeUserIdentity({ canonical: "TC Lowe", aliases: [] });
-    expect(identity.aliases).toContain("tc lowe");
+    const identity = await writeUserIdentity({ canonical: "TJ Rivers", aliases: [] });
+    expect(identity.aliases).toContain("tj rivers");
   });
 
   it("refuses an empty canonical name", async () => {
@@ -64,16 +64,16 @@ describe("storage", () => {
 
   it("never lets a form be both an alias and an exclusion", async () => {
     const identity = await writeUserIdentity({
-      canonical: "TC Lowe", aliases: ["Thomas Lowe"], excludes: ["Thomas Lowe", "Thomas Collier"],
+      canonical: "TJ Rivers", aliases: ["Thomas Rivers"], excludes: ["Thomas Rivers", "Thomas Collier"],
     });
-    expect(identity.aliases).toContain("thomas lowe");
-    expect(identity.excludes).not.toContain("thomas lowe");
+    expect(identity.aliases).toContain("thomas rivers");
+    expect(identity.excludes).not.toContain("thomas rivers");
     expect(identity.excludes).toContain("thomas collier");
   });
 
   it("exposes the tokens and exclusions the entity layer needs", async () => {
     const identity = await writeUserIdentity(DECLARED);
-    expect(userTokens(identity)).toContain("lowe");
+    expect(userTokens(identity)).toContain("rivers");
     expect(excludedForms(identity)).toContain("thomas collier");
     expect(userTokens(null).size).toBe(0);
   });
@@ -82,8 +82,8 @@ describe("storage", () => {
 describe("cue links", () => {
   it("reaches every declared form from any other", async () => {
     const links = userCueLinks(await writeUserIdentity(DECLARED));
-    expect(links.get("tc")).toContain("thomas lowe");
-    expect(links.get("lowe")).toContain("tc");
+    expect(links.get("tj")).toContain("thomas rivers");
+    expect(links.get("rivers")).toContain("tj");
   });
 
   it("does NOT link the token shared with a disclaimed entity", async () => {
@@ -94,7 +94,7 @@ describe("cue links", () => {
     expect(links.has("thomas")).toBe(false);
     // The unambiguous multi-word forms containing it are dropped for the same
     // reason: they cannot be told apart from the character by token alone.
-    expect(links.get("lowe")).not.toContain("thomas collier");
+    expect(links.get("rivers")).not.toContain("thomas collier");
   });
 
   it("contributes nothing when undeclared", () => {
@@ -122,8 +122,8 @@ describe("declaration versus inference", () => {
     // The bound exists to stop a guess spreading. A declaration is not a guess,
     // and suppressing it is what left the user unreachable by their own name.
     const identity = await writeUserIdentity(DECLARED);
-    const out = expandCues("what did TC say", buildCueMap(crowded(), identity));
-    expect(out.toLowerCase()).toContain("lowe");
+    const out = expandCues("what did TJ say", buildCueMap(crowded(), identity));
+    expect(out.toLowerCase()).toContain("rivers");
   });
 
   it("does not expand a disclaimed entity's own aliases", async () => {

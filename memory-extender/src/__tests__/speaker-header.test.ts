@@ -42,10 +42,10 @@ describe("speakerHeader", () => {
   it("names the player, the lookalike, and the speaking character", async () => {
     await writeIdentity([
       "version: 1",
-      "canonical: TC Lowe",
+      "canonical: TJ Rivers",
       "aliases:",
-      "  - thomas lowe",
-      "  - tc",
+      "  - thomas rivers",
+      "  - tj",
       "excludes:",
       "  - thomas collier",
     ].join("\n"));
@@ -53,7 +53,7 @@ describe("speakerHeader", () => {
     const header = await speakerHeader("Professor Mari");
 
     // Canonical FIRST, then aliases in declared order — arm E sent them that way.
-    expect(header).toContain("The [user] block was spoken by the human player: TC Lowe, thomas lowe, tc.");
+    expect(header).toContain("The [user] block was spoken by the human player: TJ Rivers, thomas rivers, tj.");
     expect(header).toContain("Any of those names means the user.");
     // The exclusion is the half that stops "thomas collier" being read as the player.
     expect(header).toContain("NOT the player, despite the resemblance: thomas collier.");
@@ -64,18 +64,18 @@ describe("speakerHeader", () => {
   });
 
   it("omits the exclusion line when nothing is excluded", async () => {
-    await writeIdentity("version: 1\ncanonical: TC Lowe\n");
+    await writeIdentity("version: 1\ncanonical: TJ Rivers\n");
     const header = await speakerHeader("Mari");
-    expect(header).toContain("TC Lowe");
+    expect(header).toContain("TJ Rivers");
     expect(header).not.toContain("NOT the player");
   });
 
   it("omits the speaker line when no character name is supplied", async () => {
     // A narrator turn, or a call that never resolved a session character. The
     // player half still pays for itself; inventing a speaker would not.
-    await writeIdentity("version: 1\ncanonical: TC Lowe\n");
+    await writeIdentity("version: 1\ncanonical: TJ Rivers\n");
     const header = await speakerHeader(undefined);
-    expect(header).toContain("TC Lowe");
+    expect(header).toContain("TJ Rivers");
     expect(header).not.toContain("[character] block was spoken by");
   });
 

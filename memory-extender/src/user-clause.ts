@@ -8,15 +8,15 @@
 // extractor reliably keeps the third-person clause and DROPS the user's. Both
 // verified cases have the same shape:
 //
-//   "I was in the Army, and Mari is Polish."
-//      -> "Mari is Polish"                      (the user's service is gone)
-//   "It was my fourth sapper stakes, and Sgt Roger's 6th? 7th? ..."
-//      -> both sergeants' counts, not the user's   (the user's fourth is gone)
+//   "I was in the choir, and Mari is Polish."
+//      -> "Mari is Polish"                      (the user's choir is gone)
+//   "It was my fourth spelling bee, and Dr Harper's 6th? 7th? ..."
+//      -> both doctors' counts, not the user's   (the user's fourth is gone)
 //
 // That is fact LOSS, not a phrasing complaint. Retrieval scores the SUMMARY, so
 // the dropped clause is not merely mis-worded, it is unreachable — and tp5's
 // bodyTerms cannot rescue it, because bodyTerms harvests NAMES and "my fourth
-// sapper stakes" contains none.
+// spelling bee" contains none.
 //
 // The real fix is the prompt (see ambient.ts), which now teaches the model to
 // return BOTH facts. This module is the net under it: a deterministic,
@@ -75,7 +75,7 @@ function hasWholeWord(haystack: string, needle: string): boolean {
 /**
  * Does this fact already carry the user? Any of: the extractor tagged it
  * subject "user", it says "user", it kept first-person phrasing, or it names a
- * DECLARED user form (egj3 — so "TC served in the Army" counts and we do not
+ * DECLARED user form (egj3 — so "TJ sang in the choir" counts and we do not
  * double-report it).
  */
 function mentionsUser(fact: AmbientFact, userForms: string[]): boolean {
@@ -122,7 +122,7 @@ const MAX_RESTORED_CLAUSES = 2;
  * MEASURED, not assumed. A first cut skipped this test and scanned the live
  * store: 169 hits, and by inspection most were summaries that already carried
  * the user perfectly well — they just never named them. "Speaks three
- * languages", "Was medicated through high school", "has a memory system to
+ * languages", "Was homeschooled through tenth grade", "has a memory system to
  * stabilize". A user_topics summary routinely has an IMPLICIT subject, and
  * reading that as "the user is missing" adds a redundant prefix to a healthy
  * memory.

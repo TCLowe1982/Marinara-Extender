@@ -177,7 +177,7 @@ export const PERSON_MIN_INDEPENDENCE = 0.30;
  *
  * Independent use answers "does this part mean the whole". It does NOT answer
  * "which whole" — and a surname is shared. Erica Cathmore and Gunnery Sergeant
- * Cathmore are her and her FATHER, two people; Thomas Collier and Thomas Lowe
+ * Cathmore are her and her FATHER, two people; Thomas Collier and Thomas Rivers
  * are a character and the user. Linking through a shared surname is the
  * one-name-two-entities half of 76aw's doctrine amendment, and it is the more
  * dangerous half: collapsing two entities into one is referent bleed across the
@@ -298,7 +298,7 @@ export function buildCueMap(
   }
 
   // Forms the user has DISCLAIMED never carry an inferred link. Without this,
-  // a declared "thomas lowe" and an inferred "Thomas Collier" still meet through
+  // a declared "thomas rivers" and an inferred "Thomas Collier" still meet through
   // the token they share, and the exclusion the user just wrote down is undone
   // by the corpus.
   const disclaimed = excludedForms(identity ?? null);

@@ -67,6 +67,10 @@ backup/
 *.db-shm
 db.sqlite
 bd.db
+# Issue export. Local only: this repository is public, and the issue notes are
+# private working notes.
+issues.jsonl
+
 # NOTE: Do NOT add negation patterns here.
 # They would override fork protection in .git/info/exclude.
 # Config files (metadata.json, config.yaml) are tracked by git by default

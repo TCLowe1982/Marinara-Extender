@@ -21,7 +21,7 @@
 // Trauma lexicon — deliberately TIGHT. It must catch genuinely sensitive content
 // (the M13 PTSD/flashback pair) WITHOUT flooding the hold lane: broad military
 // terms (war/combat/veteran/death) are pervasive in some ledgers and are NOT
-// listed, or every Samara fact would hold. Extend per new domain, conservatively.
+// listed, or every wartime fact would hold. Extend per new domain, conservatively.
 const TRAUMA_TERMS = [
   "ptsd", "trauma", "traumatic", "traumatized",
   "abuse", "abused", "abusive",

@@ -21,12 +21,12 @@ import {
   enforceAddressDirection, secondPersonEnabled, type AmbientFact,
 } from "../ambient.js";
 
-// THE REGRESSION FIXTURE (su6h). Every one of these is real store text, and
+// THE REGRESSION FIXTURE (su6h). Every one of these is modelled on store text, and
 // every one died on the person test alone — inside the length window, not a
 // question, and carrying the fact the store never recorded.
 const INDEPENDENCE = [
   "you're from independence, missouri, dead center of the dialect zone.",
-  "sweeping every field: description is independence MO, army vet, eternal optimist",
+  "sweeping every field: description is independence MO, lighthouse keeper, eternal optimist",
   "A kitchen in independence, missouri.",
   "Who played timpani and keyboard percussion in a high school band room in Independence, Missouri.",
 ];

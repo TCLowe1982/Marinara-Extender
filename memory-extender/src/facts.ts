@@ -131,7 +131,7 @@ export async function resolveFactTarget(
     //
     // ORDER MATTERS. The persona check runs BEFORE the character check because
     // a persona name can legitimately collide with the session character's
-    // (TC's persona is "Thomas"; a character could be too). Whoever the human
+    // (a persona called "Thomas" can meet a character called Thomas). Whoever the human
     // declared themselves to be wins that tie — a declaration is not a guess.
     const kind: SubjectKind | undefined =
       subjectKindFor(subject) ??

@@ -17,7 +17,7 @@
 
 // ── Shape ────────────────────────────────────────────────────────────────────
 
-// What KIND of referent this is. The distinction that put TC in Texas: a fact
+// What KIND of referent this is. The distinction that put the user in Texas: a fact
 // about the persona "Thomas" is not a fact about the human, and user_topics
 // cannot currently tell them apart (qhej). Optional — populate only when known.
 export type SubjectKind = "user" | "persona" | "character" | "third-party";

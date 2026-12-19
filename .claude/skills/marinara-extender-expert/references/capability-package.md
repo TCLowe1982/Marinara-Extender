@@ -199,4 +199,14 @@ The Engine runs `selfCheck()` after `activate()`. If it throws, the package is s
 
 So `selfCheck()` must never throw for something that can pass, such as the sidecar not running. Package 1.1.0 did, and one Engine start without the sidecar stopped all memory injection from 2026-08-30 until 2026-12-19 (`6ybr`). Since 1.1.1 it logs a warning, is limited to 5 seconds, and the contributor starts working when the sidecar appears.
 
-**To check injection is live**, look for `[ME:pre-turn]` lines in `memory-extender/logs/sidecar.log` after a message. `contextBlock assembled` is not proof: the capture path logs it too. Even `[ME:pre-turn]` only proves the sidecar built the block: the Engine drops it after 2 seconds, so also check the Engine log for `prompt-context contributor marinara-extender exceeded 2000ms` (`qadz`). To repair an install stuck in `error`, run `node capability-package/install-local.mjs` and restart the Engine.
+**To check injection is live**, look for `[ME:pre-turn]` lines in `memory-extender/logs/sidecar.log` after a message. `contextBlock assembled` is not proof: the capture path logs it too. Even `[ME:pre-turn]` only proves the sidecar built the block: the Engine drops it after 2 seconds, so also check the Engine log for `prompt-context contributor marinara-extender exceeded 2000ms`. To repair an install stuck in `error`, run `node capability-package/install-local.mjs` and restart the Engine.
+
+## The 2-second budget (`qadz`)
+
+The Engine waits 2 seconds for a prompt-context contributor, then generates without its block. The slow step was a cold embedding model: Ollama unloads it after 5 idle minutes, and reloading took 1.2 to 2.7s. Everything else in a warm pre-turn takes about 0.3s.
+
+- `/api/pre-turn` waits at most 500ms for the semantic recap search (`maxRecapWaitMs`), then goes ahead with lexical recaps only.
+- **Never abort that embedding request.** Ollama cancels the model load when the client disconnects, so the model would stay cold and every turn would time out. `activateRecaps` stops waiting and lets the work finish.
+- `warmEmbeddingModel()` renews a 30-minute keep-alive on each pre-turn. It must use Ollama's native `/api/embed`: `/v1/embeddings` ignores `keep_alive`.
+- The call back into the Engine for the latest message is limited to 800ms. On timeout, entries are chosen by recency.
+- Each `[ME:pre-turn]` line now carries its elapsed time, with a `SLOW` warning from 1500ms.

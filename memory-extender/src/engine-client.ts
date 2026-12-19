@@ -100,7 +100,7 @@ function describeFailure(status: number, body: EngineErrorBody | null, text: str
  */
 export async function engineFetch<T = unknown>(
   path: string,
-  init: { method?: string; body?: unknown } = {},
+  init: { method?: string; body?: unknown; timeoutMs?: number } = {},
 ): Promise<T | null> {
   const method = init.method ?? "GET";
   const url = `${engineUrl()}/api${path}`;
@@ -126,6 +126,7 @@ export async function engineFetch<T = unknown>(
       method,
       headers,
       ...(init.body !== undefined ? { body: JSON.stringify(init.body) } : {}),
+      ...(init.timeoutMs !== undefined ? { signal: AbortSignal.timeout(init.timeoutMs) } : {}),
     });
   } catch (e) {
     throw new EngineError(
@@ -196,14 +197,16 @@ export function listChats(): Promise<Record<string, unknown>[]> {
  */
 export function listMessages(
   chatId: string,
-  opts: { limit?: number; before?: string } = {},
+  opts: { limit?: number; before?: string; timeoutMs?: number } = {},
 ): Promise<Record<string, unknown>[]> {
   const qs = new URLSearchParams();
   if (opts.limit !== undefined) qs.set("limit", String(opts.limit));
   if (opts.before) qs.set("before", opts.before);
   const suffix = qs.toString() ? `?${qs}` : "";
-  return engineFetch(`/chats/${chatId}/messages${suffix}`).then((r) => unwrapList(r, "messages"));
+  return engineFetch(`/chats/${chatId}/messages${suffix}`, { timeoutMs: opts.timeoutMs }).then((r) => unwrapList(r, "messages"));
 }
+
+const LATEST_MESSAGE_TIMEOUT_MS = 800;
 
 /**
  * The most recent USER message in a chat, as the relevance signal for a
@@ -237,7 +240,8 @@ export async function latestUserMessage(
     // A tail, not the whole chat. The relevance signal is the last user turn;
     // fetching thousands of messages on the generation path would put our
     // latency inside someone's prompt assembly.
-    messages = await listMessages(chatId, { limit: 10 });
+    // Time-limited (qadz): the Engine is waiting on us while we call back into it.
+    messages = await listMessages(chatId, { limit: 10, timeoutMs: LATEST_MESSAGE_TIMEOUT_MS });
   } catch {
     return null;
   }

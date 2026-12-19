@@ -20,6 +20,10 @@ All notable changes to Marinara Extender are documented here.
 
 ### Fixed
 
+- **Memories no longer go missing after a pause in the chat.** Reloading the idle embedding model could take longer than
+  the 2 seconds Marinara allows, and the whole memory block was dropped without notice. Recall now goes ahead without
+  semantic recaps when the model is not ready, keeps the model loaded for 30 minutes after each message, and logs a
+  warning when it runs close to the limit.
 - **The capability package no longer switches itself off.** Starting Marinara while the sidecar was down disabled the
   package permanently, so characters silently stopped getting memories. It now logs a warning and picks the sidecar up
   on the next message (package 1.1.1).

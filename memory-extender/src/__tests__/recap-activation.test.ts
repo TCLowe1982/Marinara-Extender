@@ -55,6 +55,47 @@ describe("activateRecaps", () => {
     expect(callsAfterSecond - callsAfterFirst).toBe(1);
   });
 
+  // qadz: the Engine drops the whole memory block after 2s, and a cold embedding
+  // model takes 1-3s to load, so a deadline must give up without cancelling.
+  it("stops waiting at maxWaitMs, and lets the work finish for the next call", async () => {
+    const mod = await import("../embeddings.js");
+    const embed = mod.fetchEmbeddings as ReturnType<typeof vi.fn>;
+    const a = await recap("r-porsche", "The Porsche again.");
+    let release!: () => void;
+    const modelLoaded = new Promise<void>((r) => { release = r; });
+    embed.mockImplementationOnce(async (texts: string[]) => { await modelLoaded; return texts.map(() => [1, 0, 0]); });
+    const onTimeout = vi.fn();
+    const got = await activateRecaps("mari", [a], "porsche", { maxWaitMs: 20, onTimeout });
+    expect(got.size).toBe(0);
+    expect(onTimeout).toHaveBeenCalledTimes(1);
+
+    const before = embed.mock.calls.length;
+    release();
+    // The abandoned search resumes: having stored the recap, it embeds the query.
+    await vi.waitFor(() => expect(embed.mock.calls.length).toBe(before + 1));
+    const next = await activateRecaps("mari", [a], "porsche", { maxWaitMs: 2_000, onTimeout });
+    expect(next.has("r-porsche")).toBe(true);
+    expect(embed.mock.calls.length).toBe(before + 2); // query only: the recap was kept
+    expect(onTimeout).toHaveBeenCalledTimes(1);
+  });
+
+  it("a search that fails after the deadline does not surface as an unhandled rejection", async () => {
+    const mod = await import("../embeddings.js");
+    const a = await recap("r-porsche", "The Porsche again.");
+    let fail!: () => void;
+    (mod.fetchEmbeddings as ReturnType<typeof vi.fn>).mockImplementationOnce(
+      () => new Promise((_resolve, reject) => { fail = () => reject(new Error("late failure")); }),
+    );
+    const unhandled = vi.fn();
+    process.on("unhandledRejection", unhandled);
+    try {
+      expect((await activateRecaps("mari", [a], "porsche", { maxWaitMs: 20 })).size).toBe(0);
+      fail();
+      await new Promise((r) => setImmediate(() => setImmediate(r)));
+      expect(unhandled).not.toHaveBeenCalled();
+    } finally { process.off("unhandledRejection", unhandled); }
+  });
+
   it("returns nothing for an empty query or no recaps", async () => {
     expect((await activateRecaps("mari", [], "porsche")).size).toBe(0);
     const a = await recap("r-x", "content");

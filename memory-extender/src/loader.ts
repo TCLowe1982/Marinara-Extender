@@ -85,6 +85,9 @@ export interface LoaderSession {
   // the retrieval-credit stamping so exposure counts aren't double-inflated —
   // the post-turn call remains the one that earns credit.
   skipCredit?: boolean;
+  // Longest to wait for the semantic recap search before going without it (qadz).
+  // Set by callers the Engine is waiting on; unset means wait for the result.
+  maxRecapWaitMs?: number;
 }
 
 // ── Relevance (lexical) ─────────────────────────────────────────────────────────
@@ -593,6 +596,8 @@ export interface LoadResult {
   surfaced: SurfacedEntry[]; // all entries selected this turn (for recitation detection)
   /** This turn's selection decision, incl. rejected candidates (sph8). */
   receipt: RetrievalReceipt;
+  /** True when the semantic recap search overran maxRecapWaitMs and was left out. */
+  recapSearchTimedOut: boolean;
 }
 
 const DBG = process.env.ME_DEBUG !== "0"; // set ME_DEBUG=0 in .env to silence
@@ -729,8 +734,12 @@ export async function loadContext(
   // recaps — the cross-scene narrative — never activated semantically (cz3 Stage 3).
   const recapRows = (indexes.character?.entries ?? [])
     .filter((e) => RECAP_SUMMARY_RE.test(e.summary) && !have.has(e.id));
+  let recapSearchTimedOut = false;
   const activatedIds = recapRows.length
-    ? await activateRecaps(session.characterId, recapRows, recentText)
+    ? await activateRecaps(session.characterId, recapRows, recentText, {
+        maxWaitMs: session.maxRecapWaitMs,
+        onTimeout: () => { recapSearchTimedOut = true; },
+      })
     : new Set<string>();
   const activatedRecaps: RecapEntry[] = [];
   for (const row of recapRows) {
@@ -897,6 +906,7 @@ export async function loadContext(
 
   return {
     contextBlock,
+    recapSearchTimedOut,
     indexTokensUsed,
     entryTokensUsed,
     bookmarkCount: surfaced.length,

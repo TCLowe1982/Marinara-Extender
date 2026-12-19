@@ -265,6 +265,15 @@ describe("typed endpoint wrappers", () => {
 //
 // So these assert WHICH row, never merely that a row came back.
 describe("latestUserMessage() — which turn we score against", () => {
+  it("gives up on a stalled Engine instead of using up the 2s memory budget (qadz)", async () => {
+    fetchMock.mockImplementation((_url: string, init: RequestInit) => new Promise((_resolve, reject) => {
+      init.signal?.addEventListener("abort", () => reject(init.signal!.reason));
+    }));
+    const started = performance.now();
+    expect(await latestUserMessage("chat1")).toBeNull();
+    expect(performance.now() - started).toBeLessThan(1_500);
+  });
+
   it("returns the LAST user message, not the first and not the last message", async () => {
     fetchMock.mockResolvedValue(
       json({

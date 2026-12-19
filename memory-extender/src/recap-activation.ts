@@ -33,13 +33,39 @@ function cachePath(identityKey: string): string {
 // Returns the ids of recaps whose prose is semantically closest to recentText
 // (beyond lexical label overlap). `recaps` are the candidate rows the caller
 // wants considered (typically the recaps the lexical pass did NOT already pick).
+//
+// maxWaitMs (qadz): the Engine drops the whole memory block after 2s, and loading
+// an idle embedding model takes 1-3s, so a caller on that clock stops waiting and
+// goes without semantic recaps this turn. The work is NOT aborted: Ollama cancels
+// a model load when its client disconnects, so aborting would leave the model
+// cold and every following turn would time out the same way.
 export async function activateRecaps(
   identityKey: string,
   recaps: Array<{ id: string; path: string }>,
   recentText: string,
+  opts: { maxWaitMs?: number; onTimeout?: () => void } = {},
 ): Promise<Set<string>> {
   if (!recentText.trim() || recaps.length === 0) return new Set();
+  const work = searchRecaps(identityKey, recaps, recentText);
+  if (opts.maxWaitMs === undefined) return work;
 
+  // The loser of the race still settles later. An unhandled rejection exits the
+  // process (index.ts), so a late failure has to be absorbed here.
+  const safeWork = work.catch(() => new Set<string>());
+  let timer: NodeJS.Timeout | undefined;
+  const deadline = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), opts.maxWaitMs); });
+  const result = await Promise.race([safeWork, deadline]);
+  clearTimeout(timer);
+  if (result) return result;
+  opts.onTimeout?.();
+  return new Set();
+}
+
+async function searchRecaps(
+  identityKey: string,
+  recaps: Array<{ id: string; path: string }>,
+  recentText: string,
+): Promise<Set<string>> {
   const cache = (await readYamlFile<RecapEmbedCache>(cachePath(identityKey))) ?? { vectors: {} };
 
   // Lazy backfill: embed (one batch) only the recaps not yet cached.

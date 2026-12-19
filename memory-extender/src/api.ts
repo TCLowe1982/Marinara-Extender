@@ -102,6 +102,7 @@ import { reviewDiscardedEntries } from "./discard-review.js";
 import { readExamined, readHeld, resolveHeld } from "./reconcile-queue.js";
 import { computeJobKey, loadJob, saveJob, deleteJob, clearJobs } from "./story-jobs.js";
 import type { Chunk } from "./sentiment/types.js";
+import { warmEmbeddingModel } from "./embeddings.js";
 import mammoth from "mammoth";
 import { parseStoryToMessages } from "./story-parser.js";
 // 771t: /api/pre-turn resolves the outgoing user message itself when the caller
@@ -162,6 +163,12 @@ function today(): string {
 }
 
 // ── Route registration ────────────────────────────────────────────────────────
+
+// qadz: the Engine waits this long for our memory block, then generates without it.
+const ENGINE_CONTRIBUTOR_LIMIT_MS = 2_000;
+const PRE_TURN_WARN_MS = 1_500;
+// A loaded embedding model answers in ~30ms, so this only expires on a cold one.
+const PRE_TURN_RECAP_WAIT_MS = 500;
 
 export function registerApiRoutes(app: FastifyInstance): void {
 
@@ -1838,6 +1845,11 @@ export function registerApiRoutes(app: FastifyInstance): void {
       }
     }
 
+    const startedAt = performance.now();
+    // Started first so a cold model gets the longest head start, and not awaited:
+    // it only has to be ready by the recap search, or failing that the next turn.
+    void warmEmbeddingModel();
+
     const identityKey = await resolveIdentity(characterId, characterName);
 
     // RESOLVE THE OUTGOING MESSAGE OURSELVES WHEN THE CALLER HAS NONE (771t).
@@ -1865,9 +1877,10 @@ export function registerApiRoutes(app: FastifyInstance): void {
       }
     }
 
-    const { contextBlock, surfaced } = await loadContext({
+    const { contextBlock, surfaced, recapSearchTimedOut } = await loadContext({
       characterId: identityKey,
       chatId,
+      maxRecapWaitMs: PRE_TURN_RECAP_WAIT_MS,
       // READ, do not advance (7mb6). This endpoint rebuilds the block before a
       // generation; the ingest that follows owns the increment. Advancing here
       // would count one exchange twice and, worse, hand the bookmark guard a
@@ -1876,10 +1889,23 @@ export function registerApiRoutes(app: FastifyInstance): void {
       recentText: relevanceText,
       skipCredit: true,
     });
+    const elapsedMs = Math.round(performance.now() - startedAt);
     console.info(
-      `[ME:pre-turn] ${identityKey} chat:${chatId} — ${surfaced.length} entries, scored against ${scoredAgainst}: ` +
+      `[ME:pre-turn] ${identityKey} chat:${chatId} — ${surfaced.length} entries in ${elapsedMs}ms, scored against ${scoredAgainst}: ` +
         `"${relevanceText.slice(0, 80).replace(/\s+/g, " ")}"`,
     );
+    if (recapSearchTimedOut) {
+      console.warn(
+        `[ME:pre-turn] chat:${chatId} — sent without semantic recaps: the embedding model was not ready within ` +
+          `${PRE_TURN_RECAP_WAIT_MS}ms. It keeps loading for the next message.`,
+      );
+    }
+    if (elapsedMs >= PRE_TURN_WARN_MS) {
+      console.warn(
+        `[ME:pre-turn] chat:${chatId} — SLOW: ${elapsedMs}ms. The Engine drops the memory block after ` +
+          `${ENGINE_CONTRIBUTOR_LIMIT_MS}ms, so this reply ${elapsedMs >= ENGINE_CONTRIBUTOR_LIMIT_MS ? "went" : "may have gone"} without memories.`,
+      );
+    }
     return reply.send({ memoryBlock: contextBlock, surfaced: surfaced.length });
   });
 

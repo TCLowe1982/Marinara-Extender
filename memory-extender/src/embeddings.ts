@@ -67,6 +67,35 @@ export async function fetchEmbeddings(texts: string[]): Promise<number[][] | nul
   return out;
 }
 
+// How long Ollama keeps the embedding model loaded after a pre-turn recall. Its
+// own default is 5 minutes, which is shorter than an ordinary pause in a chat.
+const WARM_KEEP_ALIVE = "30m";
+
+/**
+ * Load the embedding model if needed and keep it loaded for a while (qadz).
+ *
+ * Uses Ollama's native /api/embed because the OpenAI-compatible route ignores
+ * keep_alive; the longer setting then survives ordinary /v1 calls. Best effort:
+ * another backend answers 404 here and nothing changes. Never rejects, so it is
+ * safe to leave unawaited.
+ */
+export async function warmEmbeddingModel(): Promise<void> {
+  const base = localUrl();
+  const model = embedModel();
+  if (!base || !model) return;
+  try {
+    const res = await fetch(`${base.replace(/\/v1\/?$/, "")}/api/embed`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model, input: [], keep_alive: WARM_KEEP_ALIVE }),
+      signal: AbortSignal.timeout(60_000),
+    });
+    await res.arrayBuffer();
+  } catch {
+    // Ollama is down or slow. Recall already falls back without embeddings.
+  }
+}
+
 // First-boot/diagnostic probe (TC review feedback): "semantic features feel
 // different" is undiagnosable from the outside, so the sidecar says exactly
 // why embeddings are off and what one command fixes it. Distinguishes the

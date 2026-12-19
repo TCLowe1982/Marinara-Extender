@@ -19,7 +19,7 @@ import { handleDetectedTurn } from "./turn-bridge.js";
 import { engineResponding, engineUrl } from "./engine-client.js";
 import { registerSetupRoutes } from "./setup.js";
 import { registerUiRoutes } from "./ui.js";
-import { updateStatus, builtAt, distBuiltAt, buildVersion } from "./update.js";
+import { updateStatus, builtAt, distBuiltAt, buildVersion, describeVersion } from "./update.js";
 import { embeddingsStatus, describeEmbeddingsStatus } from "./embeddings.js";
 import { conversationMemoryEnabled, lorebookSyncEnabled } from "./injection-policy.js";
 import { isEideticMode } from "./loader.js";
@@ -107,12 +107,14 @@ app.get("/api/health", { logLevel: "silent" }, async (_req, reply) => {
   // Capture liveness (the 08-04 outage lesson): state AND event, together.
   // pollerOn says whether a capture path exists; lastCaptureAt says when one
   // last did real work. Either alone let six days of silence look healthy.
+  const stale = onDisk ? onDisk > STARTED_AT : null;
   return reply.send({
     ok: true, ollama, embeddings, ...update,
+    ...describeVersion({ ...update, stale }),
     startedAt: STARTED_AT,
     builtAt: built,
     distBuiltAt: onDisk,
-    stale: onDisk ? onDisk > STARTED_AT : null,
+    stale,
     index: {
       hot: idx.hot,
       cold: idx.cold,
@@ -287,7 +289,7 @@ app.listen({ port: PORT, host: "127.0.0.1" }, (err) => {
     process.exit(1);
   }
   const apiKey = process.env.MARINARA_EXTENDER_API_KEY;
-  console.log(`\nMarinara Extender memory server running on http://127.0.0.1:${PORT}`);
+  console.log(`\nMarinara Extender ${buildVersion()} - memory server running on http://127.0.0.1:${PORT}`);
   console.log(`Setup page:   http://127.0.0.1:${PORT}/setup`);
   // Interim access point (c2wd). The memory browser is served at / and /memory but
   // nothing outside it links there, so it was reachable only by knowing the URL.

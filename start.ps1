@@ -165,6 +165,14 @@ function Test-SidecarStale {
     } catch { return $false }
 }
 
+# The same sentence the setup page shows, so the two cannot disagree.
+function Write-SidecarVersion {
+    try { $h = Invoke-RestMethod -Uri "$SIDECAR_URL/api/health" -TimeoutSec 6 } catch { return }
+    if (-not $h.versionText) { return }
+    $color = if ($h.versionState -eq "update" -or $h.versionState -eq "restart") { "Yellow" } else { "Gray" }
+    Write-Host "  $($h.versionText)" -ForegroundColor $color
+}
+
 function Start-Sidecar {
     # Port guard: if something already owns 3001, do NOT spawn a second npm
     # window. An unguarded launch races the running instance, loses the bind
@@ -456,6 +464,7 @@ function Restart-Sidecar {
     Write-Host ""
     if (Test-Sidecar) {
         Write-Host "  [OK] Memory Extender restarted and healthy." -ForegroundColor Green
+        Write-SidecarVersion
     } else {
         Write-Host "  [!!] Did not come back within 30s. Check the npm window for errors." -ForegroundColor Red
     }
@@ -680,6 +689,7 @@ if ($ollamaOk -and -not $byoBackend) {
 # Marinara and the model, so open it on the first run and mention it afterwards.
 
 if ($sidecarOk) {
+    Write-SidecarVersion
     $setupUrl = "$SIDECAR_URL/setup"
     if ($firstRun) {
         Write-Host "  Setup: the setup page is opening now:  $setupUrl" -ForegroundColor Cyan

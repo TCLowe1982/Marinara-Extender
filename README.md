@@ -77,7 +77,7 @@ ollama pull nomic-embed-text
 
 Start Marinara as usual. Either can be started first; the sidecar waits for Marinara. There is nothing to install or switch on inside it.
 
-Open **[http://127.0.0.1:3001/setup](http://127.0.0.1:3001/setup)** to check. It shows whether the sidecar is connected to Marinara and whether the local model is ready. If Marinara isn't at its default address (`http://127.0.0.1:7860`), set `MARINARA_EXTENDER_ENGINE_URL` in `memory-extender/.env` and restart the sidecar.
+Open **[http://127.0.0.1:3001/setup](http://127.0.0.1:3001/setup)** to check. It shows which version is running, whether the sidecar is connected to Marinara, and whether the local model is ready. If Marinara isn't at its default address (`http://127.0.0.1:7860`), set `MARINARA_EXTENDER_ENGINE_URL` in `memory-extender/.env` and restart the sidecar.
 
 ### 3. Chat with any character
 
@@ -108,7 +108,7 @@ Marinara 2.3.4 removed browser extensions, and the sidecar now does that job by 
 | --- | --- | --- |
 | `MARINARA_EXTENDER_LOCAL_URL` | `http://127.0.0.1:11434/v1` | OpenAI-compatible local endpoint (Ollama by default; any compatible server works). Set it **empty** to disable local and use the external API only. |
 | `MARINARA_EXTENDER_LOCAL_MODEL` | `dolphin3:8b` | Local model for analysis/imports. Uncensored on purpose — an alignment-tuned model refuses to classify adult roleplay content, which breaks the pipeline. |
-| `MARINARA_EXTENDER_EMBED_MODEL` | — | Optional Ollama embedding model for semantic chunk merging (e.g. `nomic-embed-text`). Unset = turn-based grouping. |
+| `MARINARA_EXTENDER_EMBED_MODEL` | `nomic-embed-text` | Ollama embedding model, used to find recaps by meaning and to group imported messages. Without it, recall falls back to matching words. |
 
 **External API (optional fallback — only used when local is unavailable):**
 
@@ -203,7 +203,7 @@ These bracket commands (and any legacy `<bookmark>`/`<remember>` XML) are hidden
 
 Raw beats are moments; a story is how they connect. The **recap layer** consolidates beats into **arcs** — a named through-line — and surfaces a recap as the canonical narrative unit the loader injects, *above* the individual beats:
 
-- **Scene recaps (free)** — when you conclude a scene in Marinara, its prose summary is ingested as a scene arc, with the highest-salience member beats kept as footnotes.
+- **Scene recaps** — one recap per concluded scene, with its strongest moments kept as footnotes. Scenes recapped before 1.3.0 are still used, but new ones aren't created at the moment: the old browser extension did that, and the sidecar doesn't do it yet.
 - **Through-line arcs** — a background pass clusters related beats across scenes into a cross-scene arc the engine can't produce on its own.
 - **Surfaced by meaning** — recaps are matched to the moment by relevance *and* embedding similarity, so the right "Story so far" appears even when the conversation doesn't share keywords with its label.
 
@@ -215,7 +215,7 @@ Superseded or hand-deleted memories tier down to **cold** (recoverable), never d
 
 Open **[http://127.0.0.1:3001/memory](http://127.0.0.1:3001/memory)**, or press `M` in the launcher window. Pick a character, or **Global** for memories every character shares, and you can:
 
-- **Search, edit and delete** memories. Deleting is recoverable: the memory moves to **Recently deleted**, where you can restore it. Erasing it for good is a separate step.
+- **Read, edit and delete** memories. Deleting is recoverable: the memory moves to **Recently deleted**, where you can restore it. Erasing it for good is a separate step.
 - **Ask why** a memory was or wasn't used.
 - **Restore** memories the system retired, under **Discarded by the system**, and review the ones it wasn't sure about.
 

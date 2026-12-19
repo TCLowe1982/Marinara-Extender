@@ -178,6 +178,34 @@ export async function latestVersion(): Promise<string | null> {
   return _latest;
 }
 
+export type VersionState = "current" | "update" | "restart" | "unknown";
+
+/**
+ * The one sentence shown wherever a person can see which version is running: the
+ * setup page, the memory browser and the launcher. Written once so they cannot
+ * disagree. ASCII only, because start.ps1 prints it.
+ */
+export function describeVersion(
+  s: { version: string; latest: string | null; updateAvailable: boolean; stale: boolean | null },
+  platform: string = process.platform,
+): { versionText: string; versionState: VersionState } {
+  const [release, build] = s.version.split("+");
+  const name = `Version ${release}${build ? ` (build ${build})` : ""}`;
+  // A restart outranks an update: until then, the version above is not the installed one.
+  if (s.stale) {
+    return { versionText: `${name} is running, but a newer build is installed. Restart the Memory Extender to use it.`, versionState: "restart" };
+  }
+  if (s.updateAvailable && s.latest) {
+    const how = platform === "win32"
+      ? "Close the launcher window, then run Marinara_Extender_Update.bat."
+      : "See Updating in the README.";
+    return { versionText: `${name}. Version ${s.latest} is available. ${how}`, versionState: "update" };
+  }
+  // No answer from GitHub is not the same as being up to date.
+  if (!s.latest) return { versionText: `${name}. Could not check for updates.`, versionState: "unknown" };
+  return { versionText: `${name}. Up to date.`, versionState: "current" };
+}
+
 export async function updateStatus(): Promise<{ version: string; latest: string | null; updateAvailable: boolean }> {
   const latest = await latestVersion();
   return {

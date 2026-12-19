@@ -2,9 +2,19 @@
 
 All notable changes to Marinara Extender are documented here.
 
-## Unreleased
+## v1.3.0 — 2026-12-19
+
+The sidecar now does everything the old browser extension did, with nothing to install inside Marinara. Needs Marinara
+2.3.4 or later. See the [release notes](./memory-extender/docs/RELEASE-v1.3.md).
 
 ### Added
+
+- **Memory browser** at `http://127.0.0.1:3001/memory`, or press `M` in the launcher. Read, edit, delete and restore
+  memories, and see why each one was recalled.
+- **The running version is shown** on the setup page, in the launcher and in the memory browser, with a note when an
+  update is available or the server needs a restart.
+- **Reading past chats.** `POST /api/backfill` goes back through your chat history from a date you choose.
+- **`[Q]` in the launcher stops the server too;** `[D]` closes the window and leaves it running.
 
 - **OpenAI-compatible inference proxy** — `POST /v1/chat/completions` (alias `/chat/completions`) routes generation
   through this sidecar's existing model connection: local model first (with a per-request `model` override),
@@ -24,8 +34,18 @@ All notable changes to Marinara Extender are documented here.
   that Marinara removed in 2.3.4. They now cover the sidecar on its own, and the setup page shows whether it is connected
   to Marinara and whether the local model is ready.
 
+### Removed
+
+- **The `≡` panel inside Marinara**, along with its import screen. Marinara 2.3.4 removed browser extensions.
+- **New scene recaps**, for now. The old extension sent them when a scene ended. Existing ones are still used.
+
 ### Fixed
 
+- **Characters recall a memory by the names inside it.** Only words in its one-line summary used to count. This applies
+  to memories saved from now on.
+- **Re-rolled replies no longer leave memories behind.** What a discarded reply taught is set aside when you swipe.
+- **Fewer invented people and events.** Very short messages are no longer turned into moments, timestamps and headings
+  are no longer mistaken for speakers, and the analyzer no longer names people who were never there.
 - **Updating can no longer leave the old version running.** If an update took more than about ten seconds, an open
   launcher window restarted the old version, which then kept running and remembered nothing. The launcher now notices
   and restarts the server. If you are updating from v1.2.0, closing the launcher window first avoids the extra restart.

@@ -6,7 +6,7 @@
 // button — it must never offer a downgrade or same-version "update".
 
 import { describe, it, expect } from "vitest";
-import { compareVersions, currentVersion, buildVersion } from "../update.js";
+import { compareVersions, currentVersion, buildVersion, describeVersion } from "../update.js";
 
 describe("compareVersions", () => {
   it("orders plain semver correctly", () => {
@@ -82,6 +82,30 @@ describe("embeddingsStatus kill switch", () => {
     } finally {
       if (prev === undefined) delete process.env.MARINARA_EXTENDER_EMBED_MODEL;
       else process.env.MARINARA_EXTENDER_EMBED_MODEL = prev;
+    }
+  });
+});
+
+describe("describeVersion", () => {
+  const base = { version: "1.3.0+abc1234", latest: "1.3.0", updateAvailable: false, stale: false };
+  it("names the release and the build", () => {
+    expect(describeVersion(base)).toEqual({ versionText: "Version 1.3.0 (build abc1234). Up to date.", versionState: "current" });
+    expect(describeVersion({ ...base, version: "1.3.0" }).versionText).toBe("Version 1.3.0. Up to date.");
+  });
+  it("says how to update, per platform", () => {
+    const old = { ...base, latest: "1.4.0", updateAvailable: true };
+    expect(describeVersion(old, "win32")).toMatchObject({ versionState: "update", versionText: expect.stringMatching(/1\.4\.0 is available.*Marinara_Extender_Update\.bat/) });
+    expect(describeVersion(old, "linux").versionText).not.toContain(".bat");
+  });
+  it("puts a needed restart ahead of an available update", () => {
+    expect(describeVersion({ ...base, latest: "1.4.0", updateAvailable: true, stale: true }).versionState).toBe("restart");
+  });
+  it("does not claim to be up to date when the check failed", () => {
+    expect(describeVersion({ ...base, latest: null })).toMatchObject({ versionState: "unknown", versionText: expect.not.stringContaining("Up to date") });
+  });
+  it("is ASCII, because start.ps1 prints it", () => {
+    for (const stale of [true, false]) for (const latest of ["1.4.0", null]) {
+      expect(describeVersion({ ...base, latest, updateAvailable: !!latest, stale }, "win32").versionText).toMatch(/^[\x20-\x7e]+$/);
     }
   });
 });

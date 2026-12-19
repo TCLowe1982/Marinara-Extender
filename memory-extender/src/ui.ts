@@ -189,6 +189,7 @@ const PAGE = String.raw`<!DOCTYPE html>
   <h1>Marinara Extender</h1>
   <span class="sub" id="hdr">loading…</span>
   <span class="cap" id="capture"></span>
+  <span class="sub" id="ver"></span>
   <nav><a href="/setup">setup</a><a href="/prompts">prompts</a></nav>
 </header>
 <div class="wrap">
@@ -333,6 +334,10 @@ async function boot() {
 // time is how warnings get ignored.
 async function loadCaptureStatus() {
   const h = await fetch("/api/health").then((r) => r.json());
+  // Quiet when current; the whole sentence when there is something to do.
+  const ver = $("ver");
+  ver.textContent = h.versionState === "update" || h.versionState === "restart" ? h.versionText : "v" + h.version.split("+")[0];
+  ver.title = h.versionText;
   const c = h.capture ?? {};
   const el = $("capture");
   const last = c.lastCaptureAt ? new Date(c.lastCaptureAt) : null;

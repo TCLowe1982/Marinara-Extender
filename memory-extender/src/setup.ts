@@ -136,6 +136,8 @@ function buildSetupHtml(port: number): string {
     .status-text{color:#4ade80;font-size:12px}
     h1{font-size:22px;font-weight:700;color:#fff}
     .subtitle{color:#6b7280;margin-top:4px}
+    .version{color:#9ca3af;font-size:12px;margin-top:6px}
+    .version.attention{color:#fbbf24}
     .steps{display:flex;flex-direction:column;gap:14px}
     .step{background:#1a1917;border:1px solid #2e2b27;border-radius:8px;
       padding:16px 18px;display:flex;gap:14px}
@@ -182,6 +184,7 @@ function buildSetupHtml(port: number): string {
     </div>
     <h1>Marinara Extender</h1>
     <p class="subtitle">There is nothing to install inside Marinara.</p>
+    <p class="version" id="versionLine" role="status"></p>
   </div>
 
   <div class="steps">
@@ -252,7 +255,7 @@ function buildSetupHtml(port: number): string {
   <div class="browse">
     <div>
       <strong>Your memories</strong>
-      <span>Browse, search, edit, delete and restore everything the Extender has stored
+      <span>Browse, edit, delete and restore everything the Extender has stored
         &#8212; with the reason each memory was recalled.</span>
     </div>
     <a class="btn-primary" href="/memory">Open memory browser</a>
@@ -282,6 +285,9 @@ function buildSetupHtml(port: number): string {
   });
   function __status() {
     fetch("/api/health").then(function (r) { return r.json(); }).then(function (h) {
+      var ver = document.getElementById("versionLine");
+      ver.textContent = h.versionText;
+      ver.className = h.versionState === "update" || h.versionState === "restart" ? "version attention" : "version";
       var c = h.capture || {}, url = h.engineUrl, engine = document.getElementById("engineStatus"), ok = false;
       if (c.pollerState === "off" && !c.turnHookOn) {
         engine.textContent = "Remembering is switched off. Remove MARINARA_EXTENDER_POLLER=0 from memory-extender/.env and restart this server.";

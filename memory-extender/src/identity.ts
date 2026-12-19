@@ -27,6 +27,8 @@ import {
   writeEntry,
   upsertIndexEntry,
   atomicWriteFile_UNLOCKED_takeSerializedWriteYourself,
+  serializedWrite,
+  assertSafeId,
   type Entry,
 } from "./storage.js";
 import { readBeatIndex, readBeat, writeBeat, type BeatIndex } from "./sentiment/encoder.js";
@@ -109,14 +111,18 @@ function characterDir(key: string): string {
 
 // ── File I/O ──────────────────────────────────────────────────────────────────
 
+// Only a MISSING file means "no identities yet". Any other failure (locked, bad
+// YAML) must throw: read as empty, every character looks new, and the next mint
+// would overwrite the whole map with a single entry.
 async function readMapFile(): Promise<IdentityMapFile> {
+  let raw: string;
   try {
-    const raw = await readFile(identityMapPath(), "utf8");
-    const parsed = parseYaml(raw) as IdentityMapFile | null;
-    return parsed ?? { entries: [] };
-  } catch {
-    return { entries: [] };
+    raw = await readFile(identityMapPath(), "utf8");
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") return { entries: [] };
+    throw err;
   }
+  return (parseYaml(raw) as IdentityMapFile | null) ?? { entries: [] };
 }
 
 async function writeMapFile(map: IdentityMapFile): Promise<void> {
@@ -238,15 +244,62 @@ export function matchesSessionName(subject: string, sessionCharacterName?: strin
   return a === b || tokenContainment(a, b) || jaroWinkler(a, b) >= 0.9;
 }
 
-// Resolve a Marinara card ID to its stable identity key.
+/**
+ * An identity key was passed where a card id belongs (evs1). Both are opaque
+ * strings, and the key is the one people read off the data directory. Treated as
+ * an unknown card id it would mint a second identity and move the character's
+ * whole directory onto it. Fastify turns statusCode into the response.
+ */
+export class IdentityKeyAsCardIdError extends Error {
+  readonly statusCode = 400;
+  constructor(id: string) {
+    super(`"${id}" is an identity key, not a character card id. GET /api/identity lists the card ids for each key.`);
+    this.name = "IdentityKeyAsCardIdError";
+  }
+}
+
+function findByCardId(map: IdentityMapFile, characterId: string): IdentityEntry | undefined {
+  const existing = map.entries.find((e) => e.characterId === characterId);
+  // Case-insensitive because Windows directories are: "Lara" would move "lara".
+  const lower = characterId.toLowerCase();
+  if (!existing && map.entries.some((e) => e.identityKey.toLowerCase() === lower)) {
+    throw new IdentityKeyAsCardIdError(characterId);
+  }
+  return existing;
+}
+
+/**
+ * The key for a card id, or null if we have never seen it. NEVER writes: use this
+ * everywhere except where a new character's first data is being saved (evs1).
+ * Data still stored under the raw card id is found there, not migrated.
+ */
+export async function lookupIdentity(characterId: string): Promise<string | null> {
+  const existing = findByCardId(await readMapFile(), characterId);
+  if (existing) return existing.identityKey;
+  assertSafeId(characterId);
+  return (await dirExists(characterDir(characterId))) ? characterId : null;
+}
+
+// Resolve a Marinara card ID to its stable identity key, CREATING it if needed.
 // On first encounter, auto-creates a mapping using characterName as the slug.
 // If data already exists under the raw characterId, migrates the directory.
+// Only for paths that save new data; everything else uses lookupIdentity.
+// Serialized: characters first seen at the same moment would otherwise overwrite
+// each other in the map, or share one key.
 export async function resolveIdentity(
   characterId: string,
   characterName?: string,
 ): Promise<string> {
+  let key = "";
+  await serializedWrite(identityMapPath(), async () => {
+    key = await resolveOrMint(characterId, characterName);
+  });
+  return key;
+}
+
+async function resolveOrMint(characterId: string, characterName?: string): Promise<string> {
   const map = await readMapFile();
-  const existing = map.entries.find((e) => e.characterId === characterId);
+  const existing = findByCardId(map, characterId);
   if (existing) {
     // Opportunistically fix name if it's still a raw ID and we now have a real name.
     if (characterName && characterName !== existing.name && existing.name === characterId) {
@@ -257,6 +310,7 @@ export async function resolveIdentity(
     return existing.identityKey;
   }
 
+  assertSafeId(characterId); // it names a directory that may be moved below
   const base = slugify(characterName ?? characterId);
   const taken = new Set(map.entries.map((e) => e.identityKey));
   const identityKey = await uniqueSlug(base, taken);

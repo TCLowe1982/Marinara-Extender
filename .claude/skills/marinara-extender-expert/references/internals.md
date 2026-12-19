@@ -47,7 +47,10 @@ Key properties (all in `reconcile.ts`):
 ## Identity & aliases — the routing backbone (`identity.ts`, `aliases.ts`)
 
 Why memory lands in the right ledger:
-- **`resolveIdentity(cardId, name)`** — maps an *ephemeral* Marinara card id to a *stable* `identityKey` (slug), persisted in `identity-map.yaml`, so a character's memory survives across sessions/re-links.
+- **`resolveIdentity(cardId, name)`** — maps an *ephemeral* Marinara card id to a *stable* `identityKey` (slug), persisted in `identity-map.yaml`, so a character's memory survives across sessions/re-links. **It creates and can move a directory, so call it only where new data is being saved.**
+- **`lookupIdentity(cardId)`** — the read-only version: key, or `null` if unknown. Every GET, `/api/pre-turn`, and every route that acts on existing data (rollback, beats delete, arc promotion, orphaning) uses it. Unknown is a 404, except `memory-block` and `pre-turn`, which still return chat and global memories. `identity-read-only.test.ts` walks every registered GET route, so a new one is covered automatically (`evs1`).
+- **An identity key passed as a card id is refused with a 400 everywhere** (`IdentityKeyAsCardIdError`, case-insensitive). `GET /api/identity` lists the card ids for each key.
+- **Only a missing `identity-map.yaml` reads as empty.** Any other read failure throws, because an empty map would make every character look new and the next write would replace the file.
 - **`resolveNameToKey(subject)`** — maps an analyzer-attributed subject name to an identity key (the subject-routing call in both Tier-2 and Tier-3). Returns null for unknown → holding pool (beats) or chat-scope `[about:]` (facts).
 - **`buildSubjectRoster`** — the known-cast context handed to the analyzer.
 - **`USER_IDENTITY_KEY`** — the reserved key for the human player. Persona names are registered under it (`addAlias`) so the alias-learner can **never** attach the player's name to a character (the 50e bug: "Thomas" learned as an alias of Mari, routing the player's facts into her ledger).

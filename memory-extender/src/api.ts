@@ -112,6 +112,7 @@ import { decideInjection } from "./injection-policy.js";
 import { readBeatIndex, readAllBeats, clearBeats, companionEntryFromBeat } from "./sentiment/encoder.js";
 import {
   resolveIdentity,
+  lookupIdentity,
   getIdentityMap,
   relinkIdentity,
   renameIdentityKey,
@@ -1258,13 +1259,13 @@ export function registerApiRoutes(app: FastifyInstance): void {
   app.get<{
     Querystring: { characterId: string; chatId: string; characterName?: string };
   }>("/api/memory-block", async (req, reply) => {
-    const { characterId, chatId, characterName } = req.query;
+    const { characterId, chatId } = req.query;
     if (!characterId || !chatId) {
       return reply.code(400).send({ error: "characterId and chatId are required" });
     }
-    // Pass the name so a brand-new character (whose first call is this endpoint,
-    // before any process-turn) gets a readable identity slug, not the card ID.
-    const identityKey = await resolveIdentity(characterId, characterName);
+    // A brand-new character still gets chat and global memories. Its identity is
+    // created by the first captured turn, never by this read (evs1).
+    const identityKey = (await lookupIdentity(characterId)) ?? characterId;
     const { contextBlock } = await loadContext({ characterId: identityKey, chatId, turnNumber: 0 });
     if (contextBlock) {
       console.info(`[ME] memory loaded — key:${identityKey} chat:${chatId}`);
@@ -1444,7 +1445,8 @@ export function registerApiRoutes(app: FastifyInstance): void {
       return reply.code(400).send({ error: "characterId is required" });
     }
 
-    const identityKey = await resolveIdentity(characterId);
+    const identityKey = await lookupIdentity(characterId);
+    if (!identityKey) return reply.code(404).send({ error: "unknown character" });
 
     if (full === "true") {
       const beats = await readAllBeats(identityKey);
@@ -1676,7 +1678,8 @@ export function registerApiRoutes(app: FastifyInstance): void {
   }>("/api/beats/:characterId", async (req, reply) => {
     const { characterId } = req.params;
     if (!characterId) return reply.code(400).send({ error: "characterId is required" });
-    const identityKey = await resolveIdentity(characterId);
+    const identityKey = await lookupIdentity(characterId);
+    if (!identityKey) return reply.code(404).send({ error: "unknown character" });
     await snapshotScope("character", identityKey); // recover point before wiping beats
     const deleted = await clearBeats(identityKey);
     const jobs = await clearJobs(identityKey); // also drop cached import progress
@@ -1694,11 +1697,12 @@ export function registerApiRoutes(app: FastifyInstance): void {
   app.post<{
     Body: { characterId?: string; characterName?: string; identityKey?: string };
   }>("/api/beats-to-entries", async (req, reply) => {
-    const { characterId, characterName, identityKey: directKey } = req.body ?? {};
+    const { characterId, identityKey: directKey } = req.body ?? {};
     if (!characterId && !directKey) return reply.code(400).send({ error: "characterId or identityKey is required" });
     // identityKey targets an existing store directly (backfill/admin); characterId
     // is the normal path from the extension.
-    const identityKey = directKey ?? await resolveIdentity(characterId!, characterName);
+    const identityKey = directKey ?? await lookupIdentity(characterId!);
+    if (!identityKey) return reply.code(404).send({ error: "unknown character" });
     const beats = await readAllBeats(identityKey);
     let created = 0;
     for (const beat of beats) {
@@ -1753,16 +1757,18 @@ export function registerApiRoutes(app: FastifyInstance): void {
   // characterId -> identityKey resolution the other character routes use. Human-
   // initiated only; the system never auto-rolls-back.
   app.get<{ Querystring: { characterId?: string; characterName?: string } }>("/api/retired", async (req, reply) => {
-    const { characterId, characterName } = req.query;
+    const { characterId } = req.query;
     if (!characterId) return reply.code(400).send({ error: "characterId is required" });
-    const identityKey = await resolveIdentity(characterId, characterName);
+    const identityKey = await lookupIdentity(characterId);
+    if (!identityKey) return reply.code(404).send({ error: "unknown character" });
     return reply.send({ retired: await listRetired("character", identityKey) });
   });
 
   app.post<{ Body: { characterId?: string; characterName?: string; id?: string; flip?: boolean } }>("/api/rollback", async (req, reply) => {
-    const { characterId, characterName, id, flip } = req.body ?? {};
+    const { characterId, id, flip } = req.body ?? {};
     if (!characterId || !id) return reply.code(400).send({ error: "characterId and id are required" });
-    const identityKey = await resolveIdentity(characterId, characterName);
+    const identityKey = await lookupIdentity(characterId);
+    if (!identityKey) return reply.code(404).send({ error: "unknown character" });
     const res = await rollback("character", identityKey, id, { flip: !!flip });
     if (!res) return reply.code(404).send({ error: "not a superseded entry" });
     return reply.send({ ok: true, ...res });
@@ -1796,9 +1802,10 @@ export function registerApiRoutes(app: FastifyInstance): void {
   app.get<{ Querystring: { characterId?: string; identityKey?: string; characterName?: string } }>(
     "/api/arcs",
     async (req, reply) => {
-      const { characterId, identityKey: directKey, characterName } = req.query ?? {};
+      const { characterId, identityKey: directKey } = req.query ?? {};
       if (!characterId && !directKey) return reply.code(400).send({ error: "characterId or identityKey is required" });
-      const identityKey = directKey ?? await resolveIdentity(characterId!, characterName);
+      const identityKey = directKey ?? await lookupIdentity(characterId!);
+      if (!identityKey) return reply.code(404).send({ error: "unknown character" });
       const [file, memberships] = await Promise.all([readArcs(identityKey), readArcMemberships(identityKey)]);
       return reply.send({ arcs: file.arcs, memberships, ingestedScenes: file.ingestedScenes });
     },
@@ -1821,7 +1828,7 @@ export function registerApiRoutes(app: FastifyInstance): void {
       agentActive?: boolean;
     };
   }>("/api/pre-turn", async (req, reply) => {
-    const { characterId, characterName, chatId, userText = "", mode, agentActive = false } = req.body ?? {};
+    const { characterId, chatId, userText = "", mode, agentActive = false } = req.body ?? {};
     if (!characterId || !chatId) {
       return reply.code(400).send({ error: "characterId and chatId are required" });
     }
@@ -1850,7 +1857,9 @@ export function registerApiRoutes(app: FastifyInstance): void {
     // it only has to be ready by the recap search, or failing that the next turn.
     void warmEmbeddingModel();
 
-    const identityKey = await resolveIdentity(characterId, characterName);
+    // Recall only, so an unknown character is not registered here (evs1). The
+    // package sends no name, and minting now would fix the raw card id as its key.
+    const identityKey = (await lookupIdentity(characterId)) ?? characterId;
 
     // RESOLVE THE OUTGOING MESSAGE OURSELVES WHEN THE CALLER HAS NONE (771t).
     //
@@ -2040,7 +2049,8 @@ export function registerApiRoutes(app: FastifyInstance): void {
     async (req, reply) => {
       const { characterId, identityKey: directKey, characterName } = req.body ?? {};
       if (!characterId && !directKey) return reply.code(400).send({ error: "characterId or identityKey is required" });
-      const identityKey = directKey ?? await resolveIdentity(characterId!, characterName);
+      const identityKey = directKey ?? await lookupIdentity(characterId!);
+      if (!identityKey) return reply.code(404).send({ error: "unknown character" });
       const result = await runArcPromotion(identityKey, characterName);
       return reply.send({ ok: true, ...result });
     },
@@ -2172,9 +2182,10 @@ export function registerApiRoutes(app: FastifyInstance): void {
   app.post<{
     Body: { characterId: string; characterName?: string };
   }>("/api/orphan-character", async (req, reply) => {
-    const { characterId, characterName } = req.body ?? {};
+    const { characterId } = req.body ?? {};
     if (!characterId?.trim()) return reply.code(400).send({ error: "characterId is required" });
-    const identityKey = await resolveIdentity(characterId.trim(), characterName);
+    const identityKey = await lookupIdentity(characterId.trim());
+    if (!identityKey) return reply.code(404).send({ error: "unknown character" });
     const { orphaned } = await orphanCharacterBeats(identityKey);
     console.info(`[ME] character ${identityKey} orphaned — ${orphaned} beat(s) returned to holding pool`);
     return reply.send({ ok: true, identityKey, orphaned });

@@ -20,6 +20,12 @@ All notable changes to Marinara Extender are documented here.
 
 ### Fixed
 
+- **Looking up a character's memories can no longer move them.** Opening a read-only address such as `/api/retired` with
+  an unrecognized id registered a new character and could move an existing one's memory folder onto it. Lookups and
+  recall now never create or move anything, and unknown ids get a "not found" answer.
+- **New characters keep separate memories when they arrive together.** Two characters with the same name, first seen at
+  the same moment, could end up sharing one memory store. An unreadable character list is now reported instead of being
+  treated as empty, which could have overwritten it.
 - **Memories no longer go missing after a pause in the chat.** Reloading the idle embedding model could take longer than
   the 2 seconds Marinara allows, and the whole memory block was dropped without notice. Recall now goes ahead without
   semantic recaps when the model is not ready, keeps the model loaded for 30 minutes after each message, and logs a

@@ -13,7 +13,7 @@ Both produce the same artifacts: **beats** (emotional moments), **companion ledg
 
 Only these run before `/api/process-turn` returns (`api.ts`):
 
-1. **`resolveIdentity(characterId, characterName)`** → stable `identityKey`.
+1. **`resolveIdentity(characterId, characterName)`** → stable `identityKey`. Capture is where a new character gets registered; recall (`/api/pre-turn`) only looks it up (`evs1`).
 2. **Soft clock** *(gated; off by default)* — `updateSoftClock` → `timeCtx` attached to new entries.
 3. **`extractRememberTags(messageText)`** (`writer.ts`) → create entries **synchronously**, deduped per scope+lane via `isDuplicate` with a per-message `indexCache` so two `[remember:]` tags in one message can't double-write. Summaries under 10 chars are skipped; `truncateSummary` caps length.
 4. **`processResponse`** → extract `[bookmark:]` tags + **decay all bookmarks ×0.97**.

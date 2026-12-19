@@ -104,6 +104,8 @@ Two hard-won rules live there: **size is a prior, never a verdict** (all 116 chu
 
 The **cap** is the other arm and is now split out as `dkib`: monotonic degradation above 2000 chars (8% → 12.3% → 14.7%), but only ~42 echoes against the floor's 457. Split or window it — never truncate. Re-measure with `scripts/chunk-floor-scan.mjs` (read-only; scores echo with the shipped skeleton matcher, so reuse it as the referee rather than writing a second scorer).
 
+**Tag values are prose, so they contain `]` and `"`** (`26co`, 2026-12-19). `readParams` in `writer.ts` ends a quoted value only at a quote followed by `]` or another known param; cutting at the first `]` or `"` had silently truncated 29 of 1,148 memories. Malformed tags fall back to the first `]`. Compare any parser change against every stored reply, old versus new, before shipping it.
+
 **Guards must match shape, not characters.** The first echo guard held `"insists the boat was green"`; the model wrote `"insists **that** the boat was green"` and it sailed through into a real ledger 90 minutes after shipping. Use `skeletonTokens` + ordered-subsequence matching (`analyzer.ts`) — strip function words, stem, require ≥3 content stems in order. Any scorer or bench that grades echo must use the **same** matcher, or the referee undercounts exactly the way the guard did.
 
 **Never bench a prompt without quiescing capture.** The live poller ingests the session's own working notes: 141 beat files in 90 minutes during one run, 14 carrying prompt artifacts, one filed under `speaker: BAD`. Set `MARINARA_EXTENDER_POLLER=0`, and verify afterwards by grepping the store for the arms' own example skeletons.

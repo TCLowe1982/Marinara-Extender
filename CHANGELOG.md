@@ -18,6 +18,12 @@ All notable changes to Marinara Extender are documented here.
   Rewrite Assistant's auto-update loader can pull your working build from this sidecar before falling back to
   GitHub. Returns 404 when unset, so the loader falls back cleanly.
 
+### Changed
+
+- **Nothing needs installing inside Marinara any more.** The README, setup page and launcher described a browser extension
+  that Marinara removed in 2.3.4. They now cover the sidecar on its own, and the setup page shows whether it is connected
+  to Marinara and whether the local model is ready.
+
 ### Fixed
 
 - **Memories are saved whole.** When a character saved something containing a square bracket or quotation marks, the

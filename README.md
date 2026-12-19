@@ -237,7 +237,7 @@ curl -X POST http://127.0.0.1:3001/api/backfill -H 'content-type: application/js
   -d '{"from":"2026-01-01","dryRun":true}'
 ```
 
-To run it for real, remove `dryRun`. Add `to` for an end date, or `chatId` for a single chat. Follow progress at [http://127.0.0.1:3001/api/backfill](http://127.0.0.1:3001/api/backfill). Running the same dates twice is safe.
+To run it for real, remove `dryRun`. Add `to` for an end date, or `chatId` for a single chat. Follow progress at [http://127.0.0.1:3001/api/backfill](http://127.0.0.1:3001/api/backfill). Avoid running the same dates twice: facts that get worded differently the second time are saved again.
 
 By default this uses your **local model**, with no API key needed. If that isn't available it uses the external API, which needs `MARINARA_EXTENDER_API_KEY` and may cost money. See [Environment variables](#environment-variables).
 

@@ -13,7 +13,7 @@
 // not hypothetical ones.
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { extractRememberTags, stripRememberTags } from "../writer.js";
+import { extractRememberTags } from "../writer.js";
 
 // Collected rather than asserted through the spy object: the warning's VALUE is
 // what these tests care about, and a plain string list keeps the assertions
@@ -119,13 +119,5 @@ describe("extraction", () => {
     expect(extractRememberTags(`[remember: lane="user_topics", content=""]`)).toHaveLength(0);
     expect(extractRememberTags(`[remember: lane="user_topics", content="   "]`)).toHaveLength(0);
     expect(extractRememberTags(`<remember lane="user_topics">   </remember>`)).toHaveLength(0);
-  });
-
-  it("strips every tag from the visible text", () => {
-    const text = `She nods.\n[remember: content="A fact."]\n<remember>Another fact.</remember>\nAnd smiles.`;
-    const stripped = stripRememberTags(text);
-    expect(stripped).not.toContain("remember");
-    expect(stripped).toContain("She nods.");
-    expect(stripped).toContain("And smiles.");
   });
 });

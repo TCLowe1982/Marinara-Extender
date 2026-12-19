@@ -69,14 +69,6 @@ export function extractBookmarks(text: string): ExtractedBookmark[] {
   return found;
 }
 
-export function stripBookmarkTags(text: string): string {
-  return text
-    .replace(/<bookmark\b[^>]*>[\s\S]*?<\/bookmark>/gi, "")
-    .replace(/\[bookmark:\s*[^\]]*\]/gi, "")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
-}
-
 // ── Remember tag / command parsing ───────────────────────────────────────────
 // Supports both:
 //   XML format (legacy):    <remember lane="user_topics" scope="chat">content</remember>
@@ -177,14 +169,6 @@ export function extractRememberTags(text: string): ExtractedRemember[] {
   return found;
 }
 
-export function stripRememberTags(text: string): string {
-  return text
-    .replace(/<remember\b[^>]*>[\s\S]*?<\/remember>/gi, "")
-    .replace(/\[remember:\s*[^\]]*\]/gi, "")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
-}
-
 // ── Decay ─────────────────────────────────────────────────────────────────────
 
 export const PRUNE_THRESHOLD = 0.1;
@@ -205,7 +189,6 @@ export function decayBookmarks(bookmarks: Bookmark[]): Bookmark[] {
 // ── Public API ────────────────────────────────────────────────────────────────
 
 export interface ProcessResult {
-  clean: string;
   bookmarksExtracted: number;
 }
 
@@ -215,7 +198,6 @@ export async function processResponse(
   rawText: string,
 ): Promise<ProcessResult> {
   const extracted = extractBookmarks(rawText);
-  const clean = stripRememberTags(stripBookmarkTags(rawText));
 
   // Decay runs every turn regardless of whether new bookmarks were found.
   // Serialized so the read-decay-write can't race with panel edits or ingest.
@@ -235,5 +217,5 @@ export async function processResponse(
     }
     return bookmarks;
   });
-  return { clean, bookmarksExtracted: extracted.length };
+  return { bookmarksExtracted: extracted.length };
 }

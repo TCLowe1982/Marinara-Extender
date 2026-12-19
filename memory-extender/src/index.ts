@@ -13,6 +13,7 @@ import { localUrl, localEnabled, localModel, externalUpstream, externalModel } f
 import { getCachedAuth } from "./auth-cache.js";
 import { registerApiRoutes } from "./api.js";
 import { startPoller } from "./poller.js";
+import { displayScriptStatus, startDisplayScriptSync } from "./display-script.js";
 import { handleDetectedTurn } from "./turn-bridge.js";
 import { engineUrl } from "./engine-client.js";
 import { registerSetupRoutes } from "./setup.js";
@@ -125,6 +126,8 @@ app.get("/api/health", { logLevel: "silent" }, async (_req, reply) => {
       lastCaptureAt: capture?.lastCaptureAt ?? null,
       lastCaptureSource: capture?.source ?? null,
     },
+    // Are [remember:] tags hidden in the chat view? "rejected" means visible.
+    tagHiding: displayScriptStatus(),
   });
 });
 
@@ -336,6 +339,9 @@ app.listen({ port: PORT, host: "127.0.0.1" }, (err) => {
     console.log(`Engine poller: ON — every ${intervalMs}ms against ${engineUrl()}`);
     console.log(`               (disable with MARINARA_EXTENDER_POLLER=0 if the extension is also running)`);
     startPoller({ intervalMs, onTurn: (turn) => void handleDetectedTurn(turn) });
+    // Inside the poller branch on purpose: a quarantined second sidecar
+    // (POLLER=0) must not write to the live Engine.
+    void startDisplayScriptSync();
   } else {
     // Not a neutral "off". The extension is dead (Engine 2.3.4) and the turn
     // hook is opt-in, so with the poller off there is NO live capture path at

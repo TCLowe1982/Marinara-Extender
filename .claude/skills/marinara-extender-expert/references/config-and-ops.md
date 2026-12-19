@@ -59,6 +59,7 @@ Config can also be saved from the **`/setup` page** form or `POST /api/config`, 
 | Var | Default | Notes |
 |---|---|---|
 | `MARINARA_EXTENDER_POLLER` | `0` | `1` starts the pull detector. Off by default: it nuke-and-recreates real lorebooks, so double-writing with the extension must be a decision, not a surprise. **Always set `0` when starting a SECOND sidecar** — see the hazard below. |
+| `MARINARA_EXTENDER_HIDE_TAGS` | on | `0` stops the sidecar installing the script that hides `[remember:]`/`[bookmark:]` in the chat view. Needs the poller. See `extension.md`. |
 | `MARINARA_EXTENDER_POLLER_INTERVAL_MS` | `5000` | Poll period. Detection latency ≈ one interval. |
 | `MARINARA_EXTENDER_TURN_HOOK` | `0` | `1` enables `POST /api/engine/turn-complete`, the push detector. **Also needs the engine to be sending** — `TURN_NOTIFY_URL=http://127.0.0.1:3001/api/engine/turn-complete` on the `feat/turn-complete-notification` branch. Stock Marinara never calls it, so the flag alone does nothing. |
 

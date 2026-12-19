@@ -333,6 +333,24 @@ export function deleteLorebookEntry(lorebookId: string, entryId: string): Promis
   return engineFetch(`/lorebooks/${lorebookId}/entries/${entryId}`, { method: "DELETE" });
 }
 
+// ── Regex scripts (display-side tag hiding, zex4) ─────────────────────────────
+
+const REGEX_SCRIPT_TIMEOUT_MS = 10_000;
+
+export function listRegexScripts(): Promise<Record<string, unknown>[]> {
+  return engineFetch("/regex-scripts", { timeoutMs: REGEX_SCRIPT_TIMEOUT_MS }).then((r) => unwrapList(r, "scripts"));
+}
+
+/** 400s when the Engine's safety check refuses the pattern. */
+export function createRegexScript(body: Record<string, unknown>): Promise<unknown> {
+  return engineFetch("/regex-scripts", { method: "POST", body, timeoutMs: REGEX_SCRIPT_TIMEOUT_MS });
+}
+
+/** 400s when the Engine's safety check refuses the pattern. */
+export function patchRegexScript(id: string, patch: Record<string, unknown>): Promise<unknown> {
+  return engineFetch(`/regex-scripts/${id}`, { method: "PATCH", body: patch, timeoutMs: REGEX_SCRIPT_TIMEOUT_MS });
+}
+
 /** Cheap liveness probe for the panel/status surface. */
 export async function engineReachable(): Promise<boolean> {
   try {

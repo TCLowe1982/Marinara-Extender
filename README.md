@@ -181,7 +181,7 @@ The character also saves durable facts the same way: `[remember: lane="user_topi
 
 Each turn, all bookmark weights decay by ×0.97. On turns where a bookmark's weight passes a random roll, it surfaces as a soft callback in the memory block — the character may weave it in naturally. Bookmarks below weight 0.1 are pruned automatically.
 
-These bracket commands (and any legacy `<bookmark>`/`<remember>` XML) are stripped from visible chat by a regex script the extension installs automatically.
+These bracket commands (and any legacy `<bookmark>`/`<remember>` XML) are hidden from the chat view by a regex script named *Marinara Extender: Strip memory tags*, which the sidecar installs in Marinara when the poller is on. They stay in the stored message, so you will still see them if you edit a message, and may see one briefly while a reply is streaming in. To show them, switch the script off in Marinara or set `MARINARA_EXTENDER_HIDE_TAGS=0` before first launch.
 
 ### Recaps & narrative arcs
 

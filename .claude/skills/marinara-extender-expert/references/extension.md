@@ -37,13 +37,16 @@ This is how memory actually enters generation. Per character, the extension main
   - **`Memory System — Active Context`** (order 1) — the live memory (everything after the marker); enabled only when non-empty.
 - Both entries use `ENTRY_BASE`: **`constant: true`** (always injected, not keyword-gated — `keys: []`), `role: "system"`, `noVector: true`, unlocked. Marinara injects them on every generation.
 
-## Command stripping — three layers
+## Hiding memory tags (`display-script.ts`, zex4, 2026-12-19)
 
-Native `[remember:]` / `[bookmark:]` commands are stripped by **Marinara Engine itself before a message is saved**, so they're only ever visible during the **streaming window**. The extension covers that window and legacy XML tags three ways:
+**The Engine does NOT strip `[remember:]`/`[bookmark:]` before saving.** This page used to say it did. Replies are stored exactly as written (1,025 tagged replies on the live store), and the sidecar has no message-edit path. Hiding is **display only**, through one Marinara regex script, `Marinara Extender: Strip memory tags`.
 
-1. **A Marinara regex script** it auto-installs (`REGEX_MANIFEST`, "Marinara Extender: Strip memory tags", v5) — strips both `<remember>/<bookmark>` XML and `[remember:]/[bookmark:]` brackets from `ai_output`. The durable strip; toggleable in the panel's Settings (off = tags visible, for debugging).
-2. **CSS** hiding `bookmark, remember, context, commands` elements (React-proof, unlike `el.remove()`).
-3. **`stripVisibleMemoryTags`** — a DOM TreeWalker that catches tags rendered as literal text mid-stream (`VISIBLE_TAG_RE` + `BRACKET_CMD_RE`).
+- The extension used to install it. Since it died, `startDisplayScriptSync()` does: at startup, inside the poller branch (a `POLLER=0` second instance never writes to the Engine), retrying every 60s until the Engine answers.
+- **An enabled script can be doing nothing.** Engine v2.0.9 added `isPatternSafe` (`packages/shared/src/utils/regex-safety.ts`); a pattern that fails is **skipped silently at draw time** while still showing as enabled. The old pattern failed it, so tags were visible for months. `POST`/`PATCH /api/regex-scripts` run the same check and return **400**, so the module re-PATCHes its own pattern every startup: that is the only way to hear about a refusal.
+- **Do not "tidy" the pattern** into the quote-aware `(?:"[^"]*"|[^"\]])*`. It is correct and the Engine refuses it. Test any change against the Engine's own compiled `isPatternSafe`.
+- Left alone: a pattern the user edited, a script switched off, a script deleted (`display-script.yaml` in the data folder records that it was once installed). Opt out: `MARINARA_EXTENDER_HIDE_TAGS=0`.
+- Status: the `Tag hiding:` startup line and `tagHiding` on `/api/health`. `rejected` means tags are **visible**.
+- Not covered: the edit box, an unfinished tag while it is still streaming, and anything that reads the raw message, such as text-to-speech autoplay.
 
 ## The panel UI (brief)
 

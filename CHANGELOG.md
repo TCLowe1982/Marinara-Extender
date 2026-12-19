@@ -20,6 +20,10 @@ All notable changes to Marinara Extender are documented here.
 
 ### Fixed
 
+- **Memory tags are hidden in chat again.** `[remember: …]` and `[bookmark: …]` were showing up in replies. Marinara had
+  been silently ignoring the script that hides them since v2.0.9, and new installs never got one. The sidecar now
+  installs or repairs it at startup, and the log and `/api/health` say so if Marinara refuses it. Your own edits to the
+  script, or switching it off, are left alone.
 - **Characters no longer "remember" things from our own instructions.** The examples in several prompts described real
   people and events, and the model sometimes saved one as a memory. They are now impossible on purpose, and a new memory
   that repeats one is refused.

@@ -18,6 +18,11 @@ All notable changes to Marinara Extender are documented here.
   Rewrite Assistant's auto-update loader can pull your working build from this sidecar before falling back to
   GitHub. Returns 404 when unset, so the loader falls back cleanly.
 
+### Security
+
+- **Dependency updates.** Cleared every known `npm audit` advisory (23 on a clean install, 15 of them in shipped
+  packages), including updates to `fastify` and `zod`. Removed `undici`, which nothing used.
+
 ## v1.2.0 — 2026-06-20
 
 Story-layer completion, recoverable memory management, and a guided install.

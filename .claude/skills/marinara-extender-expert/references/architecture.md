@@ -17,7 +17,13 @@
 > | `lorebook-writer.ts` | `lxp` ✅ | Write-back: forced 16384 budget, nuke-and-recreate two constant entries, unlock-before-delete, serialized per character. |
 > | `turn-bridge.ts` | — | Glue: detected turn → `POST /api/process-turn` (the sidecar's own endpoint) → write the returned `memoryBlock` to the lorebook. |
 >
-> **Enable with `MARINARA_EXTENDER_POLLER=1`** (`_POLLER_INTERVAL_MS`, default 5000). **Off by default in code** — it nuke-and-recreates real lorebooks, and if the extension is ever re-enabled both paths would write the same entries.
+> **On by default** (`fa9n`, 2026-12-19; see `config-and-ops.md`), `_POLLER_INTERVAL_MS` default 5000.
+>
+> **First sighting of a chat** depends on `watchingSince` in `poller-state.yaml`. A chat that already existed is baselined and never ingested. One created since is ingested only if it holds exactly **one** user message, because a fast model finishes the opening exchange inside one tick; a copied or imported chat has more and is baselined.
+>
+> **`GET /characters` is always one page of ≤100 since Engine 2.5.3** (`{items, limit, offset, hasMore}`). `listCharacters()` drains it. Read as a plain list it was silently *empty*, so every character lost its name. The other lists we read were still bare arrays on 2.5.3; check them on each Engine bump.
+>
+> **`/api/generate/dryRun` omits lorebooks** unless asked (`injectLorebook`), so it cannot show whether the lorebook path works. Record the real model request instead.
 >
 > **Push detector — `MARINARA_EXTENDER_TURN_HOOK=1`** (`4kbt`, 2026-07-30). Serves `POST /api/engine/turn-complete`; the engine calls it when a turn finishes. Requires the engine side too: `TURN_NOTIFY_URL=http://127.0.0.1:3001/api/engine/turn-complete`, which needs the `feat/turn-complete-notification` engine branch (see `hkdq`) — **stock Marinara does not send this**. Independent of the poller flag: either alone, or both (the lock and shared watermark make the overlap a no-op). The endpoint is always registered but inert without the flag, and it **answers immediately and ingests in the background** because the engine sends it on the generation path under a 2s timeout.
 >

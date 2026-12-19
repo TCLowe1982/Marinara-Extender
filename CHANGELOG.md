@@ -20,6 +20,11 @@ All notable changes to Marinara Extender are documented here.
 
 ### Fixed
 
+- **Characters keep their names on Marinara 2.5.3.** That version changed how it lists characters, and the sidecar read
+  the new format as an empty library. New characters were filed under an id, and memories about them were set aside as
+  belonging to someone unknown. The built-in Professor Mari now gets her name too.
+- **The first exchange in a new chat is remembered.** If the first reply finished within about five seconds, the new
+  chat was taken for old history and that exchange was skipped.
 - **New installs remember things without extra setup.** Watching Marinara for new messages was off unless you set
   `MARINARA_EXTENDER_POLLER=1`, which no instructions mentioned. It is now on by default, and starts by itself if
   Marinara is launched later. It stays off on Marinara versions before 2.3.4, where the old extension still captures.

@@ -153,11 +153,17 @@ export async function activate({ api, runtime } = {}) {
   };
 }
 
-export async function selfCheck() {
-  const response = await fetch(`${sidecarBase()}/api/health`).catch(() => null);
-  if (!response?.ok) {
-    throw new Error(
-      `Marinara Extender sidecar is not reachable at ${sidecarBase()}. Start it, then re-enable this agent.`,
-    );
-  }
+// NEVER THROW FROM HERE (6ybr). The Engine treats a selfCheck throw as terminal:
+// it saves status "error" and skips the package on every later start, so a
+// sidecar that was merely not up yet switched memory off for good. A sidecar that
+// is down is a passing state, and contribute() already copes with it, so this
+// only tells the user. Time-limited because the Engine awaits it during startup.
+export async function selfCheck({ api, runtime } = {}) {
+  const log = (runtime ?? api?.runtime)?.logger ?? console;
+  const response = await fetch(`${sidecarBase()}/api/health`, { signal: AbortSignal.timeout(5_000) }).catch(() => null);
+  if (response?.ok) return;
+  log.warn?.(
+    `[${AGENT_ID}] sidecar is not reachable at ${sidecarBase()}. Characters get no Extender memory until it is ` +
+      `running; it is picked up on the next message, with no Engine restart needed.`,
+  );
 }

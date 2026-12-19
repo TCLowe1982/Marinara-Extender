@@ -192,3 +192,11 @@ The stages are individually observable, so do not guess which one failed:
 | shipped and ignored | present in `cachedPrompt` but answered over — that is precedence, not arrival |
 
 `cachedPrompt` is what separates arrival from precedence without an acceptance receipt. It is post-hoc and pruned after two turns, so read it within two turns of the generation.
+
+## A throw from `selfCheck()` is permanent
+
+The Engine runs `selfCheck()` after `activate()`. If it throws, the package is saved with status `error`, and packages in that state are skipped on every later start. Restarting the Engine does not retry them, and there is no re-enable endpoint. Confirmed on Engine v2.5.3.
+
+So `selfCheck()` must never throw for something that can pass, such as the sidecar not running. Package 1.1.0 did, and one Engine start without the sidecar stopped all memory injection from 2026-08-30 until 2026-12-19 (`6ybr`). Since 1.1.1 it logs a warning, is limited to 5 seconds, and the contributor starts working when the sidecar appears.
+
+**To check injection is live**, look for `[ME:pre-turn]` lines in `memory-extender/logs/sidecar.log` after a message. `contextBlock assembled` is not proof: the capture path logs it too. To repair an install stuck in `error`, run `node capability-package/install-local.mjs` and restart the Engine.

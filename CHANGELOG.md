@@ -18,6 +18,12 @@ All notable changes to Marinara Extender are documented here.
   Rewrite Assistant's auto-update loader can pull your working build from this sidecar before falling back to
   GitHub. Returns 404 when unset, so the loader falls back cleanly.
 
+### Fixed
+
+- **The capability package no longer switches itself off.** Starting Marinara while the sidecar was down disabled the
+  package permanently, so characters silently stopped getting memories. It now logs a warning and picks the sidecar up
+  on the next message (package 1.1.1).
+
 ### Security
 
 - **Dependency updates.** Cleared every known `npm audit` advisory (23 on a clean install, 15 of them in shipped

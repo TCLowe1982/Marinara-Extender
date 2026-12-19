@@ -22,7 +22,10 @@ const dist = join(root, "dist");
 // which released Marinara accepts and never consults for prompt context, so that
 // build reports active/ready and does nothing. This is not a compatible change:
 // 1.0.0 cannot work on a released Engine and 1.1.0 cannot work on the branch.
-const VERSION = "1.1.0";
+//
+// 1.1.1 — selfCheck() warns instead of throwing (6ybr). On 1.1.0, one Engine
+// start without the sidecar disabled the package permanently.
+const VERSION = "1.1.1";
 
 // CORRECTED 2026-08-30. The previous note here said "the prompt-context
 // contributor seam does not exist in released Marinara yet; it ships with the

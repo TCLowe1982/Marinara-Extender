@@ -156,6 +156,15 @@ function Test-Sidecar {
     catch { $false }
 }
 
+# A server that started before the last build is still running the old code.
+# Versions up to 1.2.0 never report startedAt, so its absence means the same.
+function Test-SidecarStale {
+    try {
+        $h = Invoke-RestMethod -Uri "$SIDECAR_URL/api/health" -TimeoutSec 6
+        return (-not $h.startedAt) -or ($h.stale -eq $true)
+    } catch { return $false }
+}
+
 function Start-Sidecar {
     # Port guard: if something already owns 3001, do NOT spawn a second npm
     # window. An unguarded launch races the running instance, loses the bind
@@ -487,13 +496,32 @@ if (-not $nodeOk) {
 
 # ── Install deps if needed ────────────────────────────────────────────────────
 
+# Also when package-lock.json changed since the last install (b3f2): copying a new
+# release over an old one brings new requirements but keeps the old node_modules.
+# The stamp lives inside node_modules so that deleting the folder clears it too.
+# It is taken AFTER the install because npm may rewrite the lockfile.
+
 $nodeModules = Join-Path $sidecarDir "node_modules"
-if (-not (Test-Path $nodeModules)) {
-    Write-Host "  Installing dependencies (first run)..." -ForegroundColor Yellow
+$lockFile    = Join-Path $sidecarDir "package-lock.json"
+$depsStamp   = Join-Path $nodeModules ".marinara-extender-lock"
+$depsFirst   = -not (Test-Path $nodeModules)
+$lockHash    = (Get-FileHash $lockFile -Algorithm SHA256).Hash
+$stampHash   = if (Test-Path $depsStamp) { (Get-Content $depsStamp -TotalCount 1) } else { "" }
+if ($depsFirst -or ($lockHash -ne $stampHash)) {
+    if ($depsFirst) { Write-Host "  Installing dependencies (first run)..." -ForegroundColor Yellow }
+    else { Write-Host "  [..] Checking dependencies..." -ForegroundColor Yellow }
     Push-Location $sidecarDir
-    & npm.cmd install --silent
+    & npm.cmd install --silent --no-audit --no-fund
+    $npmCode = $LASTEXITCODE
     Pop-Location
-    Write-Host "  [OK] Dependencies installed" -ForegroundColor Green
+    if ($npmCode -eq 0) {
+        Set-Content -Path $depsStamp -Value (Get-FileHash $lockFile -Algorithm SHA256).Hash -Encoding ASCII
+        Write-Host "  [OK] Dependencies installed" -ForegroundColor Green
+    } else {
+        # No stamp, so the next launch tries again.
+        Write-Host "  [!!] Could not install dependencies (npm exit code $npmCode). Are you online?" -ForegroundColor Yellow
+        if (-not $depsFirst) { Write-Host "       Carrying on with the ones already installed." -ForegroundColor DarkGray }
+    }
     Write-Host ""
 }
 
@@ -628,6 +656,15 @@ while ($true) {
     }
 
     Start-Sleep -Milliseconds 300
+}
+
+# An older launcher window's watchdog can restart the old version while an update
+# is still installing, and everything above then settles for it (1zua). The old
+# code looks healthy but captures nothing.
+if ($sidecarOk -and (Test-SidecarStale)) {
+    Write-Host "  [!!] The running server is from before the last update - restarting it." -ForegroundColor Yellow
+    Restart-Sidecar
+    Write-Host ""
 }
 
 # ── Ensure the local models are pulled ────────────────────────────────────────

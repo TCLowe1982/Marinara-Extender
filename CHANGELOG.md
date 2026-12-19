@@ -26,6 +26,13 @@ All notable changes to Marinara Extender are documented here.
 
 ### Fixed
 
+- **Updating can no longer leave the old version running.** If an update took more than about ten seconds, an open
+  launcher window restarted the old version, which then kept running and remembered nothing. The launcher now notices
+  and restarts the server. If you are updating from v1.2.0, closing the launcher window first avoids the extra restart.
+- **Updates work if you have edited `sentiment-config.yaml`.** That file is back to its v1.2.0 contents, so your changes
+  no longer block the update.
+- **Copying a new ZIP over an old install now updates the libraries too.** Before, the old ones stayed, without their
+  security fixes.
 - **Memories are saved whole.** When a character saved something containing a square bracket or quotation marks, the
   memory was cut off at that point. This also applied to bookmarks.
 - **Characters keep their names on Marinara 2.5.3.** That version changed how it lists characters, and the sidecar read

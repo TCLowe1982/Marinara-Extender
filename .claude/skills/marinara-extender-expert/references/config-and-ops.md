@@ -131,6 +131,12 @@ The boot banner (`index.ts`) prints the server URL, `/setup` link, data dir, loc
 
 **Memory: the shape is a plateau, not a leak** (`3lru`, measured 2026-08-25). A fresh process climbs 91 MB → ~911 MB across the first ~6 turns in discrete ~200 MB steps, each landing on a completed turn — then **stops**: three further turns produced no step and the process sat at 895 MB. That is V8 sizing its heap for a large per-turn working set (the loader reads ~3,025 character index rows *every* turn) and never returning it to the OS. Do **not** quote "≈145 MB per turn" — dividing the climb by the turns in it was wrong, and asking for the denominator is what caught it. A separate, much slower phenomenon (~300 MB over 25 hours) sits on top and is the only genuine leak candidate.
 
+**Updated, but the old version is still running** (`1zua`, 2026-12-19). `update-sidecar.ps1` stops the server, then installs and builds. Any launcher window left open has a watchdog that relaunches after ~10s without a listener, so on a slower update it starts the OLD `dist`. v1.2.0 code then reports the NEW sha (it read git HEAD), 404s on `/memory`, and captures nothing. `start.ps1` now checks `/api/health` once the server is up (`Test-SidecarStale`: no `startedAt`, or `stale: true`) and calls `Restart-Sidecar`. The v1.2.0 updater itself cannot be changed; it ends by running the new `start.ps1`, which is why the check lives there.
+
+**The launcher installs dependencies when `package-lock.json` changed** (`b3f2`), not only when `node_modules` is missing. The lockfile hash is kept in `node_modules/.marinara-extender-lock`. If npm fails it carries on with what is installed and retries next launch.
+
+**Never ship a change to `config/*.yaml`** (`to6r`). Users edit those files and they are tracked, so any upstream change makes `git pull --ff-only` refuse their update. Put new defaults, and the reasoning, in code.
+
 **"It says it's already running / duplicate window."** `EADDRINUSE` — another sidecar owns port 3001. The running one is fine; close the duplicate. The guarded launcher refuses to start a second copy; `npm start` and double-launches hit this.
 
 **Mutations 403 after a restart.** The CSRF token is minted per process, so a restart invalidates old tokens — the extension refreshes on the 403 automatically. A persistent 403 from a non-browser client means it isn't sending `x-me-csrf` (browsers without an `Origin` header pass through).

@@ -47,7 +47,9 @@ First, get the code. **Cloning is recommended** — it keeps the one-click updat
 git clone https://github.com/TCLowe1982/Marinara-Extender
 ```
 
-No git? Download the ZIP from GitHub and unzip it anywhere — everything still runs; you'd just update by re-downloading until the no-git updater lands.
+No git? Download the ZIP from GitHub and unzip it anywhere — everything still runs; to update, download the new ZIP and copy it over your install. Your `.env` and `memory-extender/data` are not in the ZIP, so they are kept.
+
+**Updating:** close the launcher window, double-click **`Marinara_Extender_Update.bat`** (or copy the new ZIP over the old files), then run **`Marinara_Extender_Start.bat`** if it isn't already open. Your memories and settings are kept.
 
 ### 1. Start the Memory Extender server
 

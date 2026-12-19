@@ -38,6 +38,28 @@ function countMatches(text: string, keywords: string[]): number {
 
 // ── Content floor ─────────────────────────────────────────────────────────────
 
+/**
+ * Override with `min_chunk_tokens` in sentiment-config.yaml. The setting is
+ * documented here and not added to that file, because users edit it and it is
+ * tracked: any change we ship to it makes git refuse their update (to6r).
+ *
+ * WHY A FLOOR EXISTS (s8qe). The salience gate is emotion-keyed, not
+ * content-keyed: the bare token "open" matches a vulnerability keyword and sails
+ * through. Asked what happened in a moment that contains nothing, an 8B model
+ * reaches for the prompt's own example (pifl).
+ *
+ * WHY 2, AND WHY RAW TOKENS. Measured over 8,841 beats
+ * (`node scripts/chunk-floor-scan.mjs`):
+ *
+ *   raw tokens      n     echo%    distinct-motivation%
+ *   1             513    89.1%       15.6%     <- the entire pathology
+ *   2-3             5    20.0%      100.0%
+ *   3+           8323     ~5%        ~95%
+ *
+ * Two alternatives were measured and rejected: a ~500-CHARACTER floor would have
+ * discarded 2,099 unique real beats to catch 93 more echoes, and counting CONTENT
+ * WORDS would have discarded "I love you," at salience 1.0.
+ */
 const DEFAULT_MIN_CHUNK_TOKENS = 2;
 
 /**

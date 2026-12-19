@@ -13,7 +13,7 @@
 // not hypothetical ones.
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { extractRememberTags } from "../writer.js";
+import { extractBookmarks, extractRememberTags } from "../writer.js";
 
 // Collected rather than asserted through the spy object: the warning's VALUE is
 // what these tests care about, and a plain string list keeps the assertions
@@ -119,5 +119,43 @@ describe("extraction", () => {
     expect(extractRememberTags(`[remember: lane="user_topics", content=""]`)).toHaveLength(0);
     expect(extractRememberTags(`[remember: lane="user_topics", content="   "]`)).toHaveLength(0);
     expect(extractRememberTags(`<remember lane="user_topics">   </remember>`)).toHaveLength(0);
+  });
+});
+
+// 26co: the value is prose, so it has brackets and quotes of its own.
+describe("values containing brackets and quotes", () => {
+  const content = (s: string) => extractRememberTags(s).map((t) => t.content);
+
+  it.each([
+    ["a bracketed aside", `Said [quietly] that it was fine.`],
+    ["several brackets", `Rules: [a], [b], and [c] all apply.`],
+    ["inner quotes", `Calls the shed "the observatory" at home.`],
+    ["inner quotes before a comma", `Said "yes", then "no", then left.`],
+    ["a tag named in the text", `Asked what the [remember:] tag does.`],
+    ["an equals sign", `Thinks speed=distance/time is obvious.`],
+  ])("keeps %s whole", (_n, text) => {
+    expect(extractRememberTags(`Ok. [remember: lane="open_threads", content="${text}", scope="chat"] Bye.`))
+      .toEqual([{ lane: "open_threads", scope: "chat", content: text }]);
+    expect(content(`[remember: content="${text}"]`)).toEqual([text]);
+  });
+
+  it("keeps a bookmark summary whole", () => {
+    const [b] = extractBookmarks(`[bookmark: topic="shed", weight=0.8, why="unresolved", summary="The "old" shed [again]."]`);
+    expect(b).toEqual({ topic: "shed", weight: 0.8, why: "unresolved", summary: `The "old" shed [again].` });
+  });
+
+  it("reads neighbouring tags separately", () => {
+    expect(content(`[remember: content="One [x]."] and [remember: content="Two "y"."]`)).toEqual(["One [x].", `Two "y".`]);
+  });
+
+  it("does not let an unclosed tag swallow the next one or the prose after it", () => {
+    expect(content(`[remember: content="Broken.\n[remember: content="Whole."]`)).toContain("Whole.");
+    const [first] = content(`[remember: content="Broken.\n\nShe pointed [there]. "Go."]`);
+    expect(first ?? "").not.toContain("Go.");
+  });
+
+  it("accepts missing commas and unquoted values, as before", () => {
+    expect(extractRememberTags(`[remember: lane=open_threads content="No comma here."]`)[0]?.content).toBe("No comma here.");
+    expect(extractBookmarks(`[bookmark: topic="t", weight=0.3]`)[0]?.weight).toBe(0.3);
   });
 });

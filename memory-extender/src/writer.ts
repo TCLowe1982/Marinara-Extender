@@ -5,8 +5,7 @@
 // Post-processes a completed LLM response:
 //   1. Extracts <remember> tags → persistent ledger entries (returned to caller)
 //   2. Extracts <bookmark> tags → decaying bookmark signals
-//   3. Strips both tags from visible output
-//   4. Runs per-turn weight decay on existing bookmarks
+//   3. Runs per-turn weight decay on existing bookmarks
 
 import { nanoid } from "./nanoid.js";
 import { mutateBookmarks, type Bookmark, type Lane, type Scope } from "./storage.js";
@@ -31,6 +30,86 @@ function extractAttr(attrStr: string, name: string): string | undefined {
   return end === -1 ? undefined : attrStr.slice(valueStart, end);
 }
 
+// ── Bracket commands ──────────────────────────────────────────────────────────
+
+const PARAM_KEYS = "lane|content|scope|topic|weight|why|summary";
+/** A quote that really ends a value: the tag closes after it, or another param starts. */
+const CLOSING_QUOTE = new RegExp(`"(?=\\s*(?:\\]|,?\\s*(?:${PARAM_KEYS})\\s*=))`, "gi");
+/** The start of another real tag, which no tag runs past. Not "[remember:]" named in prose. */
+const NEXT_TAG = new RegExp(`\\[(?:remember|bookmark):\\s*(?:${PARAM_KEYS})\\s*=`, "i");
+const UNQUOTED = new RegExp(`(?:(?!\\s+(?:${PARAM_KEYS})\\s*=)[^,\\]])*`, "iy");
+
+/**
+ * Read `key="value", key=value, …]` from the start of `rest`.
+ *
+ * The values are prose written by a model, so they contain brackets and quotes of
+ * their own: `content="Said [quietly] "yes" to it."`. Stopping at the first `]` or
+ * `"` saved the memory cut off mid-sentence (26co). Returns null when the text is
+ * not well formed, and the caller falls back to the first `]`.
+ */
+function readParams(rest: string): { params: Map<string, string>; length: number } | null {
+  const params = new Map<string, string>();
+  const keyRe = new RegExp(`[\\s,]*(${PARAM_KEYS})\\s*=\\s*`, "iy");
+  let pos = 0;
+  for (;;) {
+    const end = /[\s,]*\]/y;
+    end.lastIndex = pos;
+    if (end.test(rest)) return params.size > 0 ? { params, length: end.lastIndex } : null;
+
+    keyRe.lastIndex = pos;
+    const key = keyRe.exec(rest);
+    if (!key) return null;
+    pos = keyRe.lastIndex;
+
+    let value: string;
+    if (rest[pos] === '"') {
+      CLOSING_QUOTE.lastIndex = pos + 1;
+      const close = CLOSING_QUOTE.exec(rest);
+      if (!close) return null;
+      value = rest.slice(pos + 1, close.index);
+      pos = close.index + 1;
+    } else {
+      // The model is told to emit weight unquoted.
+      UNQUOTED.lastIndex = pos;
+      value = UNQUOTED.exec(rest)![0];
+      pos += value.length;
+    }
+    const name = key[1]!.toLowerCase();
+    if (!params.has(name)) params.set(name, value.trim());
+  }
+}
+
+/** The older, blunter reading: everything up to the first `]`. */
+function readParamsToFirstBracket(rest: string): { params: Map<string, string>; length: number } | null {
+  const close = rest.indexOf("]");
+  if (close === -1) return null;
+  const body = rest.slice(0, close);
+  const params = new Map<string, string>();
+  for (const key of PARAM_KEYS.split("|")) {
+    const m = new RegExp(`${key}\\s*=\\s*(?:"([^"]*)"|([^,\\]]+))`, "i").exec(body);
+    if (m) params.set(key, (m[1] ?? m[2] ?? "").trim());
+  }
+  return { params, length: close + 1 };
+}
+
+/** Every `[name: …]` command in the text, as its parameters. */
+function bracketCommands(text: string, name: "remember" | "bookmark"): Map<string, string>[] {
+  const found: Map<string, string>[] = [];
+  const open = new RegExp(`\\[${name}:\\s*`, "gi");
+  while (open.exec(text) !== null) {
+    let rest = text.slice(open.lastIndex);
+    const next = NEXT_TAG.exec(rest);
+    if (next) rest = rest.slice(0, next.index);
+    // A blank line inside a tag usually means it was never closed, so the careful
+    // reading stops there. The blunt one may cross it, as it always has.
+    const tag = readParams(rest.split(/\n\s*\n/, 1)[0]!) ?? readParamsToFirstBracket(rest);
+    if (!tag) continue; // never closed
+    found.push(tag.params);
+    open.lastIndex += tag.length;
+  }
+  return found;
+}
+
 export function extractBookmarks(text: string): ExtractedBookmark[] {
   const found: ExtractedBookmark[] = [];
 
@@ -51,18 +130,14 @@ export function extractBookmarks(text: string): ExtractedBookmark[] {
   }
 
   // Bracket format: [bookmark: topic="...", weight=0.8, why="...", summary="..."]
-  const bracketRe = /\[bookmark:\s*([^\]]*)\]/gi;
-  while ((match = bracketRe.exec(text)) !== null) {
-    const params = match[1]!;
-    const topic = parseBracketParam(params, "topic");
+  for (const params of bracketCommands(text, "bookmark")) {
+    const topic = params.get("topic");
     if (!topic) continue;
-    const weightRaw = parseBracketParam(params, "weight");
-    const summary = parseBracketParam(params, "summary") ?? "";
     found.push({
       topic,
-      weight: Math.min(1, Math.max(0, parseFloat(weightRaw ?? "0.5"))),
-      why: parseBracketParam(params, "why") ?? "unspecified",
-      summary: summary.trim(),
+      weight: Math.min(1, Math.max(0, parseFloat(params.get("weight") ?? "0.5"))),
+      why: params.get("why") ?? "unspecified",
+      summary: params.get("summary") ?? "",
     });
   }
 
@@ -123,17 +198,6 @@ function resolveScope(raw: string | undefined): Scope {
   return DEFAULT_SCOPE;
 }
 
-// Accept both quoted (content="…") and unquoted (weight=0.8) values. The model
-// is told to emit weight unquoted, so a quote-only match silently dropped every
-// weight to its 0.5 default. Quoted values may contain commas; unquoted values
-// run to the next comma or closing bracket.
-function parseBracketParam(params: string, key: string): string | undefined {
-  const re = new RegExp(`${key}\\s*=\\s*(?:"([^"]*)"|([^,\\]]+))`, "i");
-  const m = params.match(re);
-  if (!m) return undefined;
-  return (m[1] ?? m[2])?.trim();
-}
-
 export function extractRememberTags(text: string): ExtractedRemember[] {
   const found: ExtractedRemember[] = [];
 
@@ -153,16 +217,14 @@ export function extractRememberTags(text: string): ExtractedRemember[] {
   }
 
   // Bracket format: [remember: lane="...", content="...", scope="..."]
-  const bracketRe = /\[remember:\s*([^\]]*)\]/gi;
-  while ((match = bracketRe.exec(text)) !== null) {
-    const params = match[1]!;
-    const content = parseBracketParam(params, "content");
-    if (!content || content.trim().length === 0) continue;
-    const laneRaw = parseBracketParam(params, "lane") ?? "user_topics";
+  for (const params of bracketCommands(text, "remember")) {
+    const content = params.get("content");
+    if (!content) continue;
+    const laneRaw = params.get("lane") ?? "user_topics";
     found.push({
       lane: (VALID_LANES_SET.has(laneRaw) ? laneRaw : "user_topics") as Lane,
-      scope: resolveScope(parseBracketParam(params, "scope")),
-      content: content.trim(),
+      scope: resolveScope(params.get("scope")),
+      content,
     });
   }
 

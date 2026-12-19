@@ -20,6 +20,8 @@ All notable changes to Marinara Extender are documented here.
 
 ### Fixed
 
+- **Memories are saved whole.** When a character saved something containing a square bracket or quotation marks, the
+  memory was cut off at that point. This also applied to bookmarks.
 - **Characters keep their names on Marinara 2.5.3.** That version changed how it lists characters, and the sidecar read
   the new format as an empty library. New characters were filed under an id, and memories about them were set aside as
   belonging to someone unknown. The built-in Professor Mari now gets her name too.

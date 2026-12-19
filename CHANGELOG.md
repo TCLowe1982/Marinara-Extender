@@ -20,6 +20,11 @@ All notable changes to Marinara Extender are documented here.
 
 ### Fixed
 
+- **Characters no longer "remember" things from our own instructions.** The examples in several prompts described real
+  people and events, and the model sometimes saved one as a memory. They are now impossible on purpose, and a new memory
+  that repeats one is refused.
+- **Summaries no longer call every user "TC" and "he".** The example in the digest and snapshot prompts named the
+  author, so other people's memories could pick that up. It now says "the user" and "they".
 - **Looking up a character's memories can no longer move them.** Opening a read-only address such as `/api/retired` with
   an unrecognized id registered a new character and could move an existing one's memory folder onto it. Lookups and
   recall now never create or move anything, and unknown ids get a "not found" answer.

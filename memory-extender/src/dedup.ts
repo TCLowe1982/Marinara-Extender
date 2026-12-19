@@ -27,6 +27,7 @@
 //   recorded to data/supersession-candidates.yaml — the queue FR2 (supersede)
 //   and FR3 (LLM reconciliation) consume. Plain restatements still dedup.
 
+import { refuseExampleEcho } from "./prompt-examples.js";
 import { join } from "path";
 import { harvestBodyTerms } from "./relevance.js";
 import {
@@ -349,6 +350,7 @@ export async function createEntryIfUnique(
   const summary = input.summary.trim();
   if (!summary) return null;
   const content = (input.content ?? "").trim();
+  if (refuseExampleEcho(summary, content, `${input.lane}/${scope}:${scopeId}`)) return null;
 
   const idx = await readIndex(scope, scopeId);
   const existingInLane = (idx?.entries ?? []).filter((e) => e.lane === input.lane);

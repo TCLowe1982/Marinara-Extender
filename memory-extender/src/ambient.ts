@@ -284,23 +284,23 @@ The same words flip subject depending on who said them:
 - [character] "you were grown in a vat on Ceres" → character scope, user_topics, subject "user"
 
 Examples:
-- "I grew up in Texas" (said by user) → character scope, user_topics, subject "user"
-- "I cried at the MGS3 ending" (said by user) → character scope, user_topics, subject "user"
-- "I've been coding for ten years" → character scope, user_topics, subject "user"
-- "My dog's name is Biscuit" → character scope, user_topics, subject "user"
+- "I grew up in a lighthouse on Neptune" (said by user) → character scope, user_topics, subject "user"
+- "I cried when the last zeppelin retired" (said by user) → character scope, user_topics, subject "user"
+- "I've been taming glaciers for ten years" → character scope, user_topics, subject "user"
+- "My walrus is called Quillon" → character scope, user_topics, subject "user"
 - "I have a meeting until 5 PM" → chat scope, user_topics, subject "user"
-- "I'm working on the ledger logic today" → chat scope, user_topics, subject "user"
-- "She always deflects with humor when nervous" (about Priya) → character scope, character_topics, subject "Priya"
-- "Mari grew up in Kraków" (in any block) → character scope, character_topics, subject "Mari"
+- "I'm repainting the zeppelin today" → chat scope, user_topics, subject "user"
+- "She always hums at volcanoes when nervous" (about Ottoline) → character scope, character_topics, subject "Ottoline"
+- "Ottoline was raised by lighthouse keepers on Saturn" (in any block) → character scope, character_topics, subject "Ottoline"
 
 ONE SENTENCE CAN CARRY TWO FACTS ABOUT DIFFERENT PEOPLE. Return BOTH — and never
-drop the user's half to keep someone else's. "I was in the Army, and Mari is
-Polish." is two facts, not one:
-  {"text":"I was in the Army, and Mari is Polish.","fact":"The user served in the Army","lane":"user_topics","scope":"character","subject":"user"}
-  {"text":"I was in the Army, and Mari is Polish.","fact":"Mari is Polish","lane":"character_topics","scope":"character","subject":"Mari"}
+drop the user's half to keep someone else's. "I was a lamplighter on Neptune, and
+Ottoline is half walrus." is two facts, not one:
+  {"text":"I was a lamplighter on Neptune, and Ottoline is half walrus.","fact":"The user was a lamplighter on Neptune","lane":"user_topics","scope":"character","subject":"user"}
+  {"text":"I was a lamplighter on Neptune, and Ottoline is half walrus.","fact":"Ottoline is half walrus","lane":"character_topics","scope":"character","subject":"Ottoline"}
 The same applies when the user's clause sits beside several third-party ones:
-"It was my fourth sapper stakes, and Sgt Roger's 6th?" contains the USER's fourth
-as well as Sgt Roger's sixth. Both survive.
+"It was my fourth comet regatta, and Captain Brannoc's 6th?" contains the USER's
+fourth as well as Captain Brannoc's sixth. Both survive.
 
 SKIP examples — these are NOT facts, return nothing for them:
 - "She adds an item to the list" → SKIP (in-scene action, no information about who anyone IS)
@@ -323,8 +323,8 @@ WHO IS SPEAKING — the turn header names the people involved. Use it.
   sentence describing the speaker is about that character.
 - The header does not outrank the sentence. If the content is plainly about
   someone else, follow the content.
-- [character] "Thomas, you never told me about Texas", where the header says
-  Thomas is the player → character scope, user_topics, subject "user"`;
+- [character] "Dunstan, you never told me about Neptune", where the header says
+  Dunstan is the player → character scope, user_topics, subject "user"`;
 
 async function callLocal(prompt: string, system: string = SYSTEM_PROMPT): Promise<string | null> {
   if (!localEnabled()) return null;
@@ -572,20 +572,20 @@ EXTRACT facts about:
 - worldbuilding / lore the characters establish as true
 
 A durable fact may span SEVERAL sentences — assemble it into one. Example: from
-"Warlock. Pact of the Tome. My patron is the Narrative itself." extract one fact:
-the speaker's D&D class is a Pact of the Tome Warlock whose patron is the Narrative.
+"Harbourmaster. Guild of the Ninth Regatta. My employer is a comet." extract one fact:
+the speaker's job is Harbourmaster in the Guild of the Ninth Regatta, and a comet employs them.
 
 Be EXHAUSTIVE. A passage usually contains several durable facts, about different
 people and topics. List every one — do not stop at the most prominent; a quiet
 identity fact (a class, a hometown, a job) matters as much as a vivid one.
 
 A SINGLE SENTENCE can carry two facts about DIFFERENT people. Split it and return
-both; never drop the user's half to keep someone else's. "I was in the Army, and
-Mari is Polish." is two facts: {subject "user", user_topics, "The user served in
-the Army"} AND {subject "Mari", character_topics, "Mari is Polish"}. A first-person
-clause standing next to third-person ones ("It was my fourth sapper stakes, and Sgt
-Roger's 6th?") is the case most often lost — the user's fact matters as much as the
-sergeant's.
+both; never drop the user's half to keep someone else's. "I was a lamplighter on
+Neptune, and Ottoline is half walrus." is two facts: {subject "user", user_topics,
+"The user was a lamplighter on Neptune"} AND {subject "Ottoline", character_topics,
+"Ottoline is half walrus"}. A first-person clause standing next to third-person ones
+("It was my fourth comet regatta, and Captain Brannoc's 6th?") is the case most often
+lost — the user's fact matters as much as the captain's.
 
 DO NOT extract anything that is merely what is happening right now. LITMUS TEST:
 "would this still be true next week, in a completely different scene?" If no, SKIP it.
@@ -593,10 +593,11 @@ Skip:
 - physical action / choreography (who touched, kissed, moved, is lying down)
 - transient bodily or emotional states (aroused, wet, crying, pupils dilated, holding a cup)
 - where someone is or what they are wearing AT THIS MOMENT (in his bed, wearing his shirt)
-- agreeing to or about to do something in this scene (agrees to a threesome tonight)
+- agreeing to or about to do something in this scene (agrees to go spelunking in the caves of Jupiter tonight)
 - pure dialogue or narration with no lasting information
 A durable fact is identity, history, preference, relationship, or lore — it outlives
-the scene. "Mari grew up in Kraków" survives; "Mari is being kissed" does not.
+the scene. "Ottoline was raised by lighthouse keepers on Saturn" survives; "Ottoline is
+being kissed" does not.
 
 SUBJECT = who the fact is ABOUT: "user" for the human player, otherwise the
 character's name (prefer a name from the Known characters list). Lines are
@@ -666,24 +667,24 @@ export const JUDGE_SYSTEM_PROMPT = `You audit candidate facts pulled from a role
 
 KEEP only a fact that would still be true next week, in a completely different scene:
 - identity / self-concept (a class, role, or archetype someone claims; what they are)
-- biography & history (where they grew up, their job, a past event that DEFINES them or reshapes their world — e.g. "exposed the Hargrove experiments", "discovered the department's papers were built on a fraud engine", "named her Elden Ring character after MGS3's The Boss")
-- a STABLE preference or habit stated as a general truth ("prefers cold weather", "always wakes with one eye open")
-- a persistent relationship or piece of world/lore (incl. a named dynamic — "calls him her 'chaos goblin'")
+- biography & history (where they grew up, their job, a past event that DEFINES them or reshapes their world — e.g. "exposed the harbourmaster's counterfeit comets", "discovered the observatory's star charts were drawn by a walrus", "named her zeppelin after a retired comet")
+- a STABLE preference or habit stated as a general truth ("prefers volcanoes to glaciers", "always sleeps facing away from volcanoes")
+- a persistent relationship or piece of world/lore (incl. a named dynamic — "calls him her 'barnacle prince'")
 
 DROP (these are NOT durable, no matter how fact-like the phrasing):
 - anything describing THIS MOMENT: in his bed, wearing his shirt now, holding a pencil, hair disheveled right now
 - bodily/emotional states: aroused, "body responding with arousal", dick stiffening, turned on by X, wet, crying
-- something happening or agreed to within this scene only (agrees to a threesome; uses an endearment right now)
-- raw dialogue or introspection quoted as if it were a fact ("Yes, that's the joy of science", "You did it last night too", "I feel…")
+- something happening or agreed to within this scene only (agrees to go spelunking in the caves of Jupiter; uses an endearment right now)
+- raw dialogue or introspection quoted as if it were a fact ("Yes, that's the trouble with comets", "You did it last night too", "I feel…")
 - a "preference" that is really just current arousal ("he is aroused by her in his shirt" — DROP)
 - vague, narrative, or empty statements
 
 THE MASK TEST — the most common miss. A transient scene event is often dressed in durable-sounding "identity" framing. The mask does NOT change the substance. Strip the identity clause and judge the core assertion:
-- "Mari is a professor who recently had vigorous sex on her desk and then relaxed in the chair, covered in semen" → the core is a scene EVENT (what she did this scene); the only durable part ("is a professor") is already known. DROP — that's inventory, not identity.
-- "Mari wants to ruin Hargrove's chair, expressing this during intimate moments" → an episodic DESIRE felt in a moment, masked as a standing trait. DROP.
+- "Ottoline is a harbourmaster who recently had sex on her desk and then fell asleep in the chair" → the core is a scene EVENT (what she did this scene); the only durable part ("is a harbourmaster") is already known. DROP — that's inventory, not identity.
+- "Ottoline wants to sink Captain Brannoc's zeppelin, saying so in the heat of the moment" → an episodic DESIRE felt in a moment, masked as a standing trait. DROP.
 Contrast — these KEEP because the core is a DEFINING event or a standing dynamic, not a scene action:
-- "Mari discovered her department's publication record was built on Hargrove's fraud engine" → a discovery that reshapes her world. KEEP.
-- "Mari calls Thomas her 'chaos goblin'" → names a persistent relationship dynamic. KEEP.
+- "Ottoline discovered her observatory's star charts were forged by Captain Brannoc" → a discovery that reshapes her world. KEEP.
+- "Ottoline calls Dunstan her 'barnacle prince'" → names a persistent relationship dynamic. KEEP.
 
 Test each one: strip the scene away — is there a standalone fact about who someone IS or a DEFINING thing that happened in their life? A specific scene action (where, with whom, covered in what) is NOT that, even when phrased as "X is someone who did Y". If it only matters inside this moment, DROP it.
 

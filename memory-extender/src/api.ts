@@ -95,6 +95,7 @@ import { loadSentimentConfig } from "./sentiment/config.js";
 import { analyzeChunks } from "./sentiment/analyzer.js";
 import { encodeBeat } from "./sentiment/encoder.js";
 import { classifyAmbient } from "./ambient.js";
+import { refuseExampleEcho } from "./prompt-examples.js";
 import { resolveFactTarget } from "./facts.js";
 import { createEntryIfUnique, isDuplicate, readSupersessionCandidates } from "./dedup.js";
 import { Progress, progressEnabled } from "./progress.js";
@@ -680,6 +681,7 @@ export function registerApiRoutes(app: FastifyInstance): void {
       const rawSummary = rem.content.replace(/\n+/g, " ").trim();
       if (rawSummary.length < 10) continue; // skip blank / near-blank entries
       const summary = truncateSummary(rawSummary);
+      if (refuseExampleEcho(summary, rem.content, "remember")) continue;
 
       // Dedup: skip if a sufficiently similar entry already exists in this lane.
       const cacheKey = `${rem.scope}/${scopeId}/${rem.lane}`;
@@ -1165,6 +1167,7 @@ export function registerApiRoutes(app: FastifyInstance): void {
       const rawSummary = cmd.content.replace(/\n+/g, " ").trim();
       if (rawSummary.length < 10) continue;
       const summary = truncateSummary(rawSummary);
+      if (refuseExampleEcho(summary, cmd.content, "remember")) continue;
 
       const cacheKey = `${scope}/${scopeId}/${cmd.lane}`;
       if (!indexCache.has(cacheKey)) {

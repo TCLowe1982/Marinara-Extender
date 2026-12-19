@@ -110,7 +110,7 @@ const QUOTES_PROMPT = /WHEN THE USER ASKS YOU TO REMEMBER|only if it genuinely m
 // a finding in its own right rather than folding it into a precision figure.
 const DATE_STAMPED = /^\s*\d{2}[.\/]\d{2}\b|^\s*\d{2}:\d{2}\b|\b\d{2}\.\d{2}\s+\d{2}:\d{2}\b/;
 const isDigest = (claim) => DATE_STAMPED.test(claim) || claim.length > 300;
-const PROMPT_EXAMPLE = /Emma just turned 8|plan Emma's birthday party|paramedic in Leeds|ask how the party went next time|editing the cover letter|sister-situation|hargrove-case/i;
+const PROMPT_EXAMPLE = /Emma just turned 8|plan Emma's birthday party|paramedic in Leeds|ask how the party went next time|editing the cover letter|sister-situation|hargrove-case|Quillon|unsent-letter|missing-key/i;
 
 function loadBeats() {
   const out = [];

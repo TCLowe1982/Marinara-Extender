@@ -440,6 +440,13 @@ Three design rules, each the conservative direction:
 
 **A second refusal is an accepted outcome.** Enforcement whose only accepted answer is a filled field produces *invented* subtext, not subtext, so the instruction carries an explicit escape hatch and the miss is recorded instead. Every required case appends to `data/subtext-enforcement.jsonl` with outcome (`first-try` | `after-retry` | `declined` | `retry-failed`), the markers that triggered it, and an excerpt — so the rate is a division anyone can read. That ledger is the actual fix: the original failure survived three months because nobody could put a denominator under it.
 
+**Every other prompt whose output is stored has the same law (`uwyf`, 2026-12-19).** The ambient, scene-fact, digest, snapshot and memory-instruction prompts used real people and events as examples, and nine came back as stored facts, some word for word.
+
+- Their examples are now impossible. Each has an entry in `src/prompt-examples.ts`: two or more words that do not occur together in real conversation.
+- `refuseExampleEcho()` refuses a new memory containing all the words of an entry. It sits in `createEntryIfUnique`, `saveFact` (for `force`) and both `[remember:]` writers. As with generated bait, the chat containing the words is not an excuse.
+- `prompt-examples.test.ts` reads the built prompts and fails on a quoted example with no entry. Ordinary phrases and placeholders go in its `NOT_GUARDED` list.
+- These examples are visible in `docs/PROMPTS.md`, unlike bait, because the guard does not depend on them staying unseen.
+
 **Single-channel exposure.** Bait appears in the system prompt and in no other artifact the pipeline can ingest. It lives in `src/sentiment/bait.json`, is never quoted in source, tests or docs, and is redacted from `docs/PROMPTS.md` and `bait-audit` output. **Rotation, not secrecy, is the defence** — anti-join costs seconds, so anything exposed is replaced.
 
 **When counting contamination, the contamination's own artifacts are the largest false-positive source.** Measured three times in one session, each inflated number looking like a scarier version of the true finding: whole-YAML scanning counted stored *field values* (1,100 vs 65); short bait fragments counted quotations (683); the pifl phrase matched 596 records alone (636 vs 34). Only source text — `text` on a beat, `content` on an entry — answers "was this ingested".

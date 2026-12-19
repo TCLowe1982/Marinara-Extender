@@ -18,6 +18,7 @@ import { classifySceneFacts, judgeDurableFacts } from "./ambient.js";
 import type { Chunk } from "./sentiment/types.js";
 import type { Entry } from "./storage.js";
 import { createEntry, createEntryIfUnique } from "./dedup.js";
+import { refuseExampleEcho } from "./prompt-examples.js";
 import { resolveNameToKey, matchesSessionName } from "./identity.js";
 import { normalizeLabel, readAliasTable, USER_IDENTITY_KEY } from "./aliases.js";
 import { fetchEmbeddings, cosineSim } from "./embeddings.js";
@@ -162,6 +163,8 @@ export async function saveFact(
     ...(sourceChatId ? { sourceChatId } : {}),
     ...(fact.lane === "character_topics" ? { kind: "trait" as const } : {}),
   };
+  // Checked here too because `force` bypasses createEntryIfUnique.
+  if (refuseExampleEcho(input.summary, input.content, "fact")) return null;
   // force: skip the structural dedup gate. Used by the reconciliation curator
   // (FR3) — once the agent has adjudicated a collision, the blind Jaccard gate
   // must not re-collapse the new fact into the one it was meant to supersede.

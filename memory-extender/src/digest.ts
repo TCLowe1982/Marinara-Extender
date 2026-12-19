@@ -79,7 +79,7 @@ FIELD RULES:
 - status: only for open_threads — "open" | "in_progress" | "done" | "deferred". Omit for other lanes.
 
 EXAMPLE OUTPUT:
-{"entries":[{"lane":"user_topics","summary":"TC is writing a research paper on attachment theory","content":"TC mentioned working on a paper about attachment theory. He is in the editing phase and finds it emotionally difficult."},{"lane":"open_threads","summary":"Follow up on paper submission deadline","content":"TC hasn't mentioned when the paper is due. Worth asking next session.","status":"open"}]}
+{"entries":[{"lane":"user_topics","summary":"The user is writing an opera about a walrus","content":"The user mentioned writing an opera about a walrus. They are revising the second act and find it emotionally difficult."},{"lane":"open_threads","summary":"Follow up on the walrus opera's opening night","content":"The user hasn't mentioned when the opera opens. Worth asking next session.","status":"open"}]}
 
 RULES: Be selective. 3-8 entries typical. Fewer is better. Skip greetings and ephemeral small talk. Output ONLY the JSON object — nothing before or after it.`;
 }
@@ -250,7 +250,7 @@ FIELD RULES:
 - status: only for open_threads — "open" | "in_progress" | "done" | "deferred". Omit for other lanes.
 
 EXAMPLE OUTPUT:
-{"entries":[{"lane":"character_topics","summary":"Shared a quiet moment after the conference talk","content":"TC and ${characterName} stepped outside after the panel. The conversation shifted from professional to personal — he admitted he was nervous about the reception."},{"lane":"open_threads","summary":"TC mentioned wanting to revisit the ethics section","content":"He flagged the ethics section as needing another pass but they moved on. Worth returning to.","status":"open"}]}
+{"entries":[{"lane":"character_topics","summary":"Shared a quiet moment after the comet regatta","content":"The user and ${characterName} stepped away from the finish line. The conversation shifted from racing to personal matters, and the user admitted being nervous about the prize supper."},{"lane":"open_threads","summary":"The user wants to revisit the zeppelin chapter","content":"The user flagged the zeppelin chapter as needing another pass, but the conversation moved on. Worth returning to.","status":"open"}]}
 
 RULES: 2-6 entries. Only what genuinely matters from this window. Skip filler, greetings, routine exchanges. Output ONLY the JSON object — nothing before or after it.`;
 }

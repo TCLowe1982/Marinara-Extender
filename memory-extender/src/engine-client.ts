@@ -168,9 +168,9 @@ export function parseData(obj: unknown): Record<string, unknown> {
 }
 
 /**
- * List endpoints have returned a bare array, `{ <key>: [...] }`, or
- * `{ data: [...] }` depending on the endpoint and engine version. The extension
- * tolerated all three; so do we, rather than betting on one.
+ * List endpoints have returned a bare array, `{ <key>: [...] }`, `{ data: [...] }`
+ * or one page as `{ items: [...], hasMore }`, depending on the endpoint and engine
+ * version. We tolerate all four, rather than betting on one.
  */
 export function unwrapList<T = Record<string, unknown>>(res: unknown, key: string): T[] {
   if (Array.isArray(res)) return res as T[];
@@ -178,6 +178,7 @@ export function unwrapList<T = Record<string, unknown>>(res: unknown, key: strin
   const named = obj?.[key];
   if (Array.isArray(named)) return named as T[];
   if (Array.isArray(obj?.data)) return obj.data as T[];
+  if (Array.isArray(obj?.items)) return obj.items as T[];
   return [];
 }
 
@@ -258,8 +259,26 @@ export async function latestUserMessage(
 
 // ── Lorebooks (read + write) ──────────────────────────────────────────────────
 
-export function listCharacters(): Promise<Record<string, unknown>[]> {
-  return engineFetch("/characters").then((r) => unwrapList(r, "characters"));
+/**
+ * Every character, all pages drained.
+ *
+ * Engine v2.5.3 made this endpoint ALWAYS answer with one page of at most 100
+ * (#9114). Read as a plain list that looked like an empty library: every
+ * character lost its name, with no error anywhere (fa9n). Engines before 2.0.9
+ * ignore the query and return a bare array, which ends the loop.
+ *
+ * includeBuiltIn, because the Engine otherwise leaves out its own Professor Mari,
+ * and people chat with her.
+ */
+export async function listCharacters(): Promise<Record<string, unknown>[]> {
+  const all: Record<string, unknown>[] = [];
+  for (;;) {
+    const res = await engineFetch(`/characters?includeBuiltIn=true&limit=100&offset=${all.length}`);
+    const rows = unwrapList(res, "characters");
+    all.push(...rows);
+    const more = (res as { hasMore?: unknown } | null)?.hasMore === true;
+    if (!more || rows.length === 0) return all;
+  }
 }
 
 /**

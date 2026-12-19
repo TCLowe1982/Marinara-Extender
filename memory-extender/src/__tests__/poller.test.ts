@@ -256,6 +256,49 @@ describe("pollOnce — integration over stubbed engine", () => {
     expect(fetchMock.mock.calls.filter(([u]) => /messages/.test(u as string))).toHaveLength(0);
   });
 
+  // fa9n: a fast model finishes the opening exchange inside one tick.
+  describe("a chat created while we are watching", () => {
+    const late = "2099-01-01T00:00:0";
+    const fresh = (at: string) => ({ ...chat("new", at), createdAt: `${late}0Z` });
+    const startWatching = async () => { engine([], {}); await pollOnce(); };
+
+    it("ingests its opening exchange, once", async () => {
+      await startWatching();
+      engine([fresh(`${late}3Z`)], { new: [
+        msg("g", `${late}0Z`, "assistant"), msg("u", `${late}1Z`, "user"), msg("a", `${late}3Z`, "assistant"),
+      ] });
+      expect((await pollOnce()).map((t) => t.message.id)).toEqual(["a"]); // not the greeting
+      expect(await pollOnce()).toHaveLength(0);
+    });
+
+    it("still catches the reply when only the user's message is there yet", async () => {
+      await startWatching();
+      engine([fresh(`${late}1Z`)], { new: [msg("u", `${late}1Z`, "user")] });
+      expect(await pollOnce()).toHaveLength(0);
+      engine([fresh(`${late}3Z`)], { new: [msg("u", `${late}1Z`, "user"), msg("a", `${late}3Z`, "assistant")] });
+      expect((await pollOnce()).map((t) => t.message.id)).toEqual(["a"]);
+    });
+
+    it("does not replay a copied or imported chat that arrives with history", async () => {
+      await startWatching();
+      engine([fresh(`${late}4Z`)], { new: [
+        msg("u1", `${late}1Z`, "user"), msg("a1", `${late}2Z`, "assistant"),
+        msg("u2", `${late}3Z`, "user"), msg("a2", `${late}4Z`, "assistant"),
+      ] });
+      expect(await pollOnce()).toHaveLength(0);
+      expect((await loadPollerState())!.chats.new!.lastMessageAt).toBe(`${late}4Z`);
+    });
+
+    it("tries again next tick when the messages could not be read", async () => {
+      await startWatching();
+      fetchMock.mockImplementation((url: string) =>
+        /messages/.test(url) ? Promise.reject(new Error("down")) : Promise.resolve(json([fresh(`${late}3Z`)])));
+      expect(await pollOnce()).toHaveLength(0);
+      engine([fresh(`${late}3Z`)], { new: [msg("u", `${late}1Z`, "user"), msg("a", `${late}3Z`, "assistant")] });
+      expect(await pollOnce()).toHaveLength(1);
+    });
+  });
+
   it("detects a new assistant turn after the baseline", async () => {
     await recordWatermark("c1", { lastMessageAt: "2026-07-23T10:00:00Z", lastMessageId: "m1", lastSwipeIndex: 0 });
     engine([chat("c1", "2026-07-23T11:00:00Z")], {

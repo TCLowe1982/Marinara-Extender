@@ -19,6 +19,7 @@ import {
   unwrapList,
   listChats,
   listMessages,
+  listCharacters,
   listLorebooks,
   createLorebook,
   deleteLorebookEntry,
@@ -194,6 +195,35 @@ describe("unwrapList — tolerates all three observed shapes", () => {
   it("returns [] rather than throwing on an unexpected shape", () => {
     expect(unwrapList({ nope: true }, "chats")).toEqual([]);
     expect(unwrapList(null, "chats")).toEqual([]);
+  });
+});
+
+// Engine v2.5.3 pages this endpoint unconditionally. Read as a plain list it
+// looked like an empty library, and every character lost its name (fa9n).
+describe("listCharacters()", () => {
+  const library = Array.from({ length: 230 }, (_, i) => ({ id: `c${i}` }));
+
+  it("drains every page", async () => {
+    fetchMock.mockImplementation((url: string) => {
+      const offset = Number(new URL(url).searchParams.get("offset"));
+      return Promise.resolve(json({
+        items: library.slice(offset, offset + 100), limit: 100, offset, hasMore: offset + 100 < library.length,
+      }));
+    });
+    expect((await listCharacters()).map((c) => c.id)).toEqual(library.map((c) => c.id));
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("accepts the bare array older Engines send, in one request", async () => {
+    fetchMock.mockResolvedValue(json(library));
+    expect(await listCharacters()).toHaveLength(230);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks for the built-in character too", async () => {
+    fetchMock.mockResolvedValue(json({ items: [], hasMore: false }));
+    await listCharacters();
+    expect(calledUrl()).toContain("includeBuiltIn=true");
   });
 });
 

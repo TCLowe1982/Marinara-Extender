@@ -53,7 +53,7 @@ function happyPath(memoryBlock = "instr\n\n<memory>\n- fact\n</memory>") {
   fetchMock.mockImplementation((url: string, init?: { method?: string }) => {
     const method = init?.method ?? "GET";
     if (/:3001\/api\/process-turn$/.test(url)) return Promise.resolve(json({ memoryBlock }));
-    if (/\/api\/characters$/.test(url)) return Promise.resolve(json([{ id: "char1", name: "Dr. Priya" }]));
+    if (/\/api\/characters\?/.test(url)) return Promise.resolve(json([{ id: "char1", name: "Dr. Priya" }]));
     if (/\/api\/lorebooks$/.test(url) && method === "GET") return Promise.resolve(json([]));
     if (/\/api\/lorebooks$/.test(url) && method === "POST") return Promise.resolve(json({ id: "lb1" }));
     if (/\/entries$/.test(url) && method === "GET") return Promise.resolve(json([]));
@@ -70,7 +70,7 @@ describe("characterNameFor", () => {
     await expect(characterNameFor("char1")).resolves.toBe("Dr. Priya");
     await expect(characterNameFor("char1")).resolves.toBe("Dr. Priya");
     // One engine round-trip, not one per turn.
-    expect(callsTo(/\/characters$/)).toHaveLength(1);
+    expect(callsTo(/\/characters\?/)).toHaveLength(1);
   });
 
   it("refreshes on a miss so a newly-created character is still found", async () => {
@@ -119,7 +119,7 @@ describe("handleDetectedTurn — refusals", () => {
   it("does not write the lorebook when ingestion fails", async () => {
     fetchMock.mockImplementation((url: string) => {
       if (/process-turn$/.test(url)) return Promise.resolve(json({ error: "boom" }, 500));
-      if (/\/characters$/.test(url)) return Promise.resolve(json([{ id: "char1", name: "Dr. Priya" }]));
+      if (/\/characters\?/.test(url)) return Promise.resolve(json([{ id: "char1", name: "Dr. Priya" }]));
       return Promise.resolve(json({}));
     });
     const r = await handleDetectedTurn(turn());

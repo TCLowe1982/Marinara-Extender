@@ -44,6 +44,12 @@ export interface ChatWatermark {
 
 export interface PollerState {
   chats: Record<string, ChatWatermark>;
+  /**
+   * When this store first started watching. Separates a chat that was already
+   * there (history, never ingested) from one created since, whose opening
+   * exchange is a real turn (fa9n).
+   */
+  watchingSince?: string;
 }
 
 export interface DetectedTurn {
@@ -386,6 +392,33 @@ async function runChatPass(
   return turns;
 }
 
+/**
+ * First look at a chat created since we started watching.
+ *
+ * A fast model can finish the opening exchange between two ticks, and baselining
+ * then skips it for good. That is the turn where people introduce themselves. So
+ * ingest it, but ONLY when the chat holds exactly one user message: a copied or
+ * imported chat is also "new" and arrives with a history that must not replay.
+ */
+async function runFirstSighting(change: ChatChange, tailSize: number): Promise<DetectedTurn[]> {
+  const { chat, chatId, lastMessageAt } = change;
+  let tail: Record<string, unknown>[];
+  try {
+    tail = await listMessages(chatId, { limit: tailSize });
+  } catch (e) {
+    // No watermark recorded, so the next tick tries again.
+    console.warn(`[ME:poller] could not read messages for ${chatId} — ${String(e)}`);
+    return [];
+  }
+  const firstUser = tail.findIndex((m) => str(m, "role") === "user");
+  const opening =
+    tail.length < tailSize && tail.filter((m) => str(m, "role") === "user").length === 1;
+  // Only what follows the user's message: a greeting before it is the card's text.
+  const turns = opening ? buildTurns(chat, chatId, tail, tail.slice(firstUser + 1), false) : [];
+  await recordWatermark(chatId, watermarkFrom(tail) ?? { lastMessageAt });
+  return turns;
+}
+
 /** Deliver detected turns to the handler. One bad turn never stops the rest. */
 async function dispatch(turns: DetectedTurn[], opts: PollOptions, tag: string): Promise<void> {
   for (const turn of turns) {
@@ -404,14 +437,29 @@ async function dispatch(turns: DetectedTurn[], opts: PollOptions, tag: string): 
  */
 export async function pollOnce(opts: PollOptions = {}): Promise<DetectedTurn[]> {
   const tailSize = opts.tailSize ?? 10;
+  const passStartedAt = new Date().toISOString();
   const state = await loadPollerState();
   const chats = await listChats();
   const changed = selectChangedChats(chats, state);
   const detected: DetectedTurn[] = [];
 
+  if (!state?.watchingSince) {
+    await mutateYamlFile<PollerState>(pollerStatePath(), emptyState, (s) => {
+      s.watchingSince ??= passStartedAt;
+    });
+  }
+
   for (const change of changed) {
-    // First sighting: establish a baseline, ingest nothing. Without this a
-    // fresh install would replay every existing chat's history on tick one.
+    // Created while we were watching: its opening exchange may already be over.
+    const createdAt = str(change.chat, "createdAt");
+    if (change.isNew && state?.watchingSince && createdAt && createdAt > state.watchingSince) {
+      detected.push(
+        ...(await withChatLock(change.chatId, () => runFirstSighting(change, tailSize))),
+      );
+      continue;
+    }
+    // Any other first sighting: establish a baseline, ingest nothing. Without this
+    // a fresh install would replay every existing chat's history on tick one.
     if (change.isNew) {
       await withChatLock(change.chatId, () =>
         recordWatermark(change.chatId, { lastMessageAt: change.lastMessageAt }),

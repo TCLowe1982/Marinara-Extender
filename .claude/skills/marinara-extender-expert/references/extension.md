@@ -46,7 +46,7 @@ This is how memory actually enters generation. Per character, the extension main
 - **Do not "tidy" the pattern** into the quote-aware `(?:"[^"]*"|[^"\]])*`. It is correct and the Engine refuses it. Test any change against the Engine's own compiled `isPatternSafe`.
 - Left alone: a pattern the user edited, a script switched off, a script deleted (`display-script.yaml` in the data folder records that it was once installed). Opt out: `MARINARA_EXTENDER_HIDE_TAGS=0`.
 - Status: the `Tag hiding:` startup line and `tagHiding` on `/api/health`. `rejected` means tags are **visible**.
-- Not covered: the edit box, an unfinished tag while it is still streaming, and anything that reads the raw message, such as text-to-speech autoplay.
+- Not covered: the edit box and an unfinished tag while it is still streaming. Text-to-speech was not checked.
 
 ## The panel UI (brief)
 

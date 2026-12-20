@@ -1,0 +1,69 @@
+name: Bug report
+description: Something in Marinara Extender isn't working.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Please leave out anything private from your chats, and check screenshots and logs before you add them. Made-up names and messages are fine.
+  - type: input
+    id: extender-version
+    attributes:
+      label: Extender version
+      description: Copy the version line from your setup page, http://127.0.0.1:3001/setup
+      placeholder: Version 1.3.0 (build c4405cb). Up to date.
+    validations:
+      required: true
+  - type: input
+    id: marinara-version
+    attributes:
+      label: Marinara Engine version
+      placeholder: 2.5.3
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows
+        - macOS
+        - Linux
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How did you install it?
+      options:
+        - Git
+        - ZIP download
+        - Not sure
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you expect, and what did you get instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we make it happen again?
+      placeholder: |
+        1. Start the Memory Extender
+        2. ...
+  - type: input
+    id: model
+    attributes:
+      label: Analysis model
+      description: The model the Extender uses, if you changed it from the default.
+      placeholder: dolphin3:8b in Ollama
+  - type: checkboxes
+    id: private
+    attributes:
+      label: Before you submit
+      options:
+        - label: I've removed anything private from this report.
+          required: true

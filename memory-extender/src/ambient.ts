@@ -11,6 +11,7 @@
 
 import type { Lane } from "./storage.js";
 import { localUrl, localEnabled, localModel, externalUpstream, externalModel } from "./llm-config.js";
+import { failureFromError, failureFromStatus, noteExternalFailure } from "./external-llm.js";
 import { keepUserClause, userSpokenLines } from "./user-clause.js";
 import { USER_SENTINEL, noteSubjectRejection } from "./subject.js";
 
@@ -420,10 +421,16 @@ async function callExternal(prompt: string, system: string = SYSTEM_PROMPT): Pro
       }),
       signal: AbortSignal.timeout(30_000),
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      noteExternalFailure("Fact extraction", failureFromStatus(res.status));
+      return null;
+    }
     const json = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
     return json?.choices?.[0]?.message?.content ?? null;
-  } catch { return null; }
+  } catch (err) {
+    noteExternalFailure("Fact extraction", failureFromError(err));
+    return null;
+  }
 }
 
 function looksLikeJson(s: string): boolean {

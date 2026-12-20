@@ -2,6 +2,19 @@
 
 All notable changes to Marinara Extender are documented here.
 
+## Unreleased
+
+### Added
+
+- **Test external API** button on the setup page. It says whether the key was refused, the server couldn't be reached,
+  or the address or model name looks wrong. Thanks to KodYazicam for the detailed report
+  ([#7](https://github.com/TCLowe1982/Marinara-Extender/issues/7)).
+
+### Fixed
+
+- **A wrong or expired API key no longer fails silently.** The sidecar log now says which step was skipped and why.
+- **Importing past chats with no model available** now returns the intended `no_api_key` error, not a general failure.
+
 ## v1.3.0 — 2026-12-19
 
 The sidecar now does everything the old browser extension did, with nothing to install inside Marinara. Needs Marinara

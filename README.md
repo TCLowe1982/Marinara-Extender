@@ -94,6 +94,7 @@ Marinara 2.3.4 removed browser extensions, and the sidecar now does that job by 
 - **Check the setup page.** It names the problem if the sidecar can't reach Marinara, or if remembering is switched off.
 - **Look at the top of the memory browser.** It shows when a reply was last captured.
 - **Make sure the local model is running.** Without one, or an external API key, only what a character saves with a `[remember:]` command is kept.
+- **If you use an external API, test it.** Press **Test external API** on the setup page. It says if the key was refused or the server couldn't be reached.
 - **Check the character's lorebook in Marinara.** It should be enabled, with its two entries switched on.
 
 ---
@@ -316,6 +317,7 @@ GET    /rewrite-assistant.js  # serves a local Rewrite Assistant build for its a
 POST   /api/save-key          { apiKey } — store the optional external API key in .env
 GET    /api/config            # current model/connection config (powers the setup-page form)
 POST   /api/config            { localUrl?, localModel?, externalUpstream?, externalModel?, apiKey? } — save to .env, applied live (CSRF-protected)
+POST   /api/test-connection   # tries the saved external API settings with one tiny request; returns { ok, reason?, status?, message }
 ```
 
 The setup page (`http://127.0.0.1:3001/setup`) includes a **Model &amp; connection** form for these

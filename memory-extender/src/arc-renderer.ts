@@ -17,6 +17,7 @@
 import { getCachedAuth } from "./auth-cache.js";
 import { fetchWithBackoff } from "./http.js";
 import { localUrl, localEnabled, localModel, externalUpstream, externalModel } from "./llm-config.js";
+import { failureFromError, failureFromStatus, noteExternalFailure } from "./external-llm.js";
 
 export interface RenderBeat {
   beatId: string;
@@ -102,10 +103,16 @@ async function callExternal(system: string, user: string): Promise<string | null
         max_tokens: 1200,
       }),
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      noteExternalFailure("Arc summary", failureFromStatus(res.status));
+      return null;
+    }
     const json = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
     return json?.choices?.[0]?.message?.content ?? null;
-  } catch { return null; }
+  } catch (err) {
+    noteExternalFailure("Arc summary", failureFromError(err));
+    return null;
+  }
 }
 
 function parseRender(raw: string | null): RenderResult | null {

@@ -15,6 +15,7 @@ import { defaultEnvPath, extensionJsCandidates } from "./paths.js";
 import { atomicWriteFile_UNLOCKED_takeSerializedWriteYourself } from "./storage.js";
 import { buildVersion } from "./update.js";
 import { localUrl, localModel, localEnabled, externalUpstream, externalModel } from "./llm-config.js";
+import { resetExternalFailureLog, testExternalConnection } from "./external-llm.js";
 
 // ── Extension file lookup ─────────────────────────────────────────────────────
 
@@ -45,6 +46,7 @@ async function saveEnvVars(vars: Record<string, string>): Promise<void> {
   await atomicWriteFile_UNLOCKED_takeSerializedWriteYourself(envPath, lines.filter(Boolean).join("\n") + "\n");
 
   for (const k of keys) process.env[k] = vars[k];
+  resetExternalFailureLog(); // a newly saved key that also fails should say so at once
 }
 
 async function saveApiKeyToEnv(key: string): Promise<void> {
@@ -239,7 +241,8 @@ function buildSetupHtml(port: number): string {
         </div>
         <div class="row" style="margin-top:10px">
           <button class="btn-primary" id="cfgSave" type="button">Save</button>
-          <span id="cfgStatus" style="font-size:12px"></span>
+          <button class="btn-primary" id="cfgTest" type="button">Test external API</button>
+          <span id="cfgStatus" role="status" style="font-size:12px"></span>
         </div>
         <p style="margin-top:8px;color:#6b7280;font-size:12px">Tip: clear <strong>Local URL</strong> to disable local
            inference and use the external API only.</p>
@@ -330,6 +333,30 @@ function buildSetupHtml(port: number): string {
     document.getElementById("cfgExtModel").value = c.externalModel || "";
     if (c.apiKeySet) document.getElementById("cfgApiKey").placeholder = "already set - leave blank to keep";
   }).catch(function () {});
+  // The test uses the saved settings, so unsaved edits have to be saved first.
+  var __cfgDirty = false;
+  ["cfgExtUpstream", "cfgExtModel", "cfgApiKey"].forEach(function (id) {
+    document.getElementById(id).addEventListener("input", function () { __cfgDirty = true; });
+  });
+  document.getElementById("cfgTest").addEventListener("click", async function () {
+    var st = document.getElementById("cfgStatus"), btn = this;
+    if (__cfgDirty) {
+      st.style.color = "#f87171"; st.textContent = "Save your changes first, then test.";
+      return;
+    }
+    st.style.color = "#6b7280"; st.textContent = "Testing...";
+    btn.disabled = true;
+    try {
+      if (!__csrf) await __getCsrf();
+      var res = await fetch("/api/test-connection", { method: "POST", headers: { "x-me-csrf": __csrf || "" } });
+      var r = await res.json().catch(function () { return {}; });
+      st.style.color = r.ok ? "#4ade80" : "#f87171";
+      st.textContent = r.message || ("Error: " + (r.error || ("HTTP " + res.status)));
+    } catch (err) {
+      st.style.color = "#f87171"; st.textContent = "Error: " + String(err);
+    }
+    btn.disabled = false;
+  });
   document.getElementById("cfgSave").addEventListener("click", async function () {
     var st = document.getElementById("cfgStatus");
     st.style.color = "#6b7280"; st.textContent = "Saving...";
@@ -351,6 +378,7 @@ function buildSetupHtml(port: number): string {
       if (res.ok) {
         st.style.color = "#4ade80"; st.textContent = "Saved. Applied immediately.";
         document.getElementById("cfgApiKey").value = "";
+        __cfgDirty = false;
       } else {
         var e = await res.json().catch(function () { return {}; });
         st.style.color = "#f87171"; st.textContent = "Error: " + (e.error || ("HTTP " + res.status));
@@ -468,4 +496,9 @@ export function registerSetupRoutes(
       return reply.code(500).send({ error: "failed to write .env", detail: String(err) });
     }
   });
+
+  // Try the saved external API settings and say what went wrong. A failed test is
+  // still a 200: the request worked, and the body carries the result. Takes no
+  // address or key from the caller, so it can't send the saved key elsewhere.
+  app.post("/api/test-connection", async (_req, reply) => reply.send(await testExternalConnection()));
 }

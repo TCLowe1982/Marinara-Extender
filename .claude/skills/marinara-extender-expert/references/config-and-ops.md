@@ -120,6 +120,7 @@ The boot banner (`index.ts`) prints the server URL, `/setup` link, data dir, loc
 2. **Does `/setup` say *Connected to Marinara*?** If not it names the cause: wrong `MARINARA_EXTENDER_ENGINE_URL`, a login (`_ENGINE_BASIC_AUTH`), an Engine before 2.3.4, or `POLLER=0`.
 3. **Are the two constant lorebook entries present?** (See `extension.md`.) Missing → the block isn't being written.
 4. **Is a model reachable?** `GET /api/health` → `ollama: "unavailable"` means analysis silently no-ops. Start Ollama / fix `LOCAL_URL`, or set an external key.
+5. **Using an external API?** Press **Test external API** on `/setup` (`POST /api/test-connection`). It sends one tiny chat completion with the *saved* settings and names the cause: key refused, unreachable, timeout, wrong address or model. It avoids `/v1/models` on purpose, since some providers list models without checking the key. The log carries the same reasons as `[ME:external] … skipped: …`.
 
 **"The sidecar keeps closing" / memory went stale with no error.** A blind crash leaves the engine injecting the last (frozen) lorebook with nothing saying so. Check **`logs/sidecar.log`** — the crash *breadcrumb* names the last exit (`uncaughtException`, signal, etc.). Hard kills (`taskkill /F`, native fault) can't self-log; the launcher watchdog catches those.
 

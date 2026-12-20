@@ -132,7 +132,7 @@ Marinara Extender is a **sidecar + a thin extension**:
 
 - **Binds loopback only.** CORS (`cors.ts`) allows responses to be *read* only by loopback origins or an explicitly configured `MARINARA_EXTENDER_ALLOWED_ORIGIN`.
 - **CSRF** (`csrf.ts`) — a per-process token is required for non-GET `/api/*` from browsers; non-browser clients (no `Origin`) pass through. The token is minted at startup, so a sidecar restart invalidates old tokens and the extension refreshes on a 403.
-- **LLM config** (`llm-config.ts`) — local OpenAI-compatible endpoint primary (Ollama `dolphin3:8b` default); external API (`_API_KEY`, `_DIGEST_MODEL` = `gpt-4o-mini`) is an opt-in fallback. Set `_LOCAL_URL` empty to go external-only.
+- **LLM config** (`llm-config.ts`) — local OpenAI-compatible endpoint primary (Ollama `dolphin3:8b` default); external API (`_API_KEY`, `_DIGEST_MODEL` = `gpt-4o-mini`) is an opt-in fallback. Set `_LOCAL_URL` empty to go external-only. **External failures are reported through `external-llm.ts`** (`re2b`): a lane that calls the external API must call `noteExternalFailure(lane, …)` before it falls back, which logs `[ME:external] <lane> skipped: <reason>` (at most once per 10 minutes per lane and reason; saving settings resets that). The lanes still carry on without the answer.
 
 ## Storage (`storage.ts`, `paths.ts`)
 
@@ -209,7 +209,7 @@ All three run off the hot path so the turn response is fast.
 - **Maintenance** — `POST /api/cleanup|promote-all`.
 - **Reconcile** *(opt-in `MARINARA_EXTENDER_RECONCILE`)* — `GET /api/reconcile-queue`, `POST /api/reconcile-apply|reconcile-hold`.
 - **Threads/arcs/identity/aliases/holding-pool** — `GET /api/threads|arcs|identity|aliases|pending-speakers`, plus mutators.
-- **Config/info** — `GET/POST /api/config`, `GET /api/scopes`, `GET /api/health`, `GET /api/csrf-token`.
+- **Config/info** — `GET/POST /api/config`, `POST /api/test-connection`, `GET /api/scopes`, `GET /api/health`, `GET /api/csrf-token`.
 - **Setup/extension** — `GET /setup`, `GET /loader.js`, `GET /marinara-extender.js`.
 - **Rewrite Assistant relay (CSRF-exempt)** — `POST /v1/chat/completions`, `POST /chat/completions`. (The engine-facing proxy routes `/proxy/v1/*` and `/anthropic/v1/*` were **removed** with epic `hq7`.)
 

@@ -569,7 +569,7 @@ export function registerApiRoutes(app: FastifyInstance): void {
     } catch (err) {
       const detail = err instanceof Error ? err.message : String(err);
       console.error("[digest] failed:", detail);
-      if (detail.includes("No API key")) {
+      if (/no API key/i.test(detail)) {
         return reply.code(503).send({ error: "no_api_key", detail });
       }
       return reply.code(500).send({ error: "digest_failed", detail });

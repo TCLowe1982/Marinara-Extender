@@ -17,6 +17,7 @@
 
 import { getCachedAuth } from "./auth-cache.js";
 import { localUrl, localEnabled, localModel, externalUpstream, externalModel } from "./llm-config.js";
+import { failureFromError, failureFromStatus, noteExternalFailure } from "./external-llm.js";
 import type { DigestMessage } from "./digest.js";
 
 // ── Format detection ──────────────────────────────────────────────────────────
@@ -159,10 +160,14 @@ async function callExternal(text: string, characters: string[]): Promise<string 
         max_tokens: Math.min(16384, Math.ceil(text.length / 2.5)),
       }),
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      noteExternalFailure("Speaker labelling", failureFromStatus(res.status));
+      return null;
+    }
     const json = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
     return json?.choices?.[0]?.message?.content?.trim() ?? null;
-  } catch {
+  } catch (err) {
+    noteExternalFailure("Speaker labelling", failureFromError(err));
     return null;
   }
 }

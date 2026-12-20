@@ -23,6 +23,7 @@ import { fileURLToPath } from "url";
 import { getCachedAuth } from "../auth-cache.js";
 import { fetchWithBackoff } from "../http.js";
 import { localUrl, localEnabled, localModel, externalUpstream, externalModel } from "../llm-config.js";
+import { failureFromError, failureFromStatus, noteExternalFailure } from "../external-llm.js";
 import type { BeatAnalysis, ClassificationResult, Emotion, EmotionWeight } from "./types.js";
 import { detectBaitContamination, recordContamination, excerptAround } from "./bait-tripwire.js";
 import { guardField, knownNames } from "./name-guard.js";
@@ -191,6 +192,8 @@ async function callExternal(systemPrompt: string, userPrompt: string): Promise<s
   const upstream = externalUpstream();
   const model = externalModel();
 
+  // Noted as well as thrown: story import reports the error, but the live path
+  // drops it, so the log line is the only trace there.
   const res = await fetchWithBackoff(`${upstream}/v1/chat/completions`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: auth },
@@ -203,8 +206,14 @@ async function callExternal(systemPrompt: string, userPrompt: string): Promise<s
       temperature: 0.2,
       max_tokens: 600,
     }),
+  }).catch((err: unknown) => {
+    noteExternalFailure("Moment analysis", failureFromError(err));
+    throw err;
   });
-  if (!res.ok) throw new Error(`Analyzer external API failed (${res.status}): ${await res.text()}`);
+  if (!res.ok) {
+    noteExternalFailure("Moment analysis", failureFromStatus(res.status));
+    throw new Error(`Analyzer external API failed (${res.status}): ${await res.text()}`);
+  }
   const json = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
   return json?.choices?.[0]?.message?.content ?? "";
 }

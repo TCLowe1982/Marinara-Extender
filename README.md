@@ -364,6 +364,12 @@ Indexes update automatically on every create/patch/delete; don't hand-edit them 
 
 ---
 
+## Roadmap and reporting problems
+
+See the [roadmap](./ROADMAP.md) for what's planned. To report a bug or suggest something, [open an issue](https://github.com/TCLowe1982/Marinara-Extender/issues). Issues are public, so leave out anything private from your chats. For a bug, include the version line from your [setup page](http://127.0.0.1:3001/setup).
+
+---
+
 ## License
 
 [AGPL-3.0-only](./LICENSE) — the same license as Marinara Engine. If you run a modified version (including as a network service), you must make your changes available under the same terms.

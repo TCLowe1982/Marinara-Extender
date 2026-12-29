@@ -26,6 +26,8 @@ import { isEideticMode } from "./loader.js";
 import { readCaptureStatus } from "./capture-status.js";
 import { indexHealth, logIndexHealth, hotEntryCap } from "./index-health.js";
 
+import { registerCompletionsRoutes } from "./completions.js";
+
 await loadDotEnv();
 
 const PORT = parseInt(process.env.MARINARA_EXTENDER_PORT ?? "3001", 10);
@@ -158,7 +160,7 @@ app.get("/api/health", { logLevel: "silent" }, async (_req, reply) => {
 // OpenAI client can't carry the x-me-csrf token). CORS still ensures only
 // loopback origins can READ responses, and the server binds 127.0.0.1, so the
 // only residual risk is a local page spending compute — not data exfiltration.
-const handleChatCompletions = async (req: FastifyRequest, reply: FastifyReply) => {
+/*const handleChatCompletions = async (req: FastifyRequest, reply: FastifyReply) => {
   const body = (req.body ?? {}) as {
     model?: string;
     messages?: Array<{ role: string; content: string }>;
@@ -186,7 +188,7 @@ const handleChatCompletions = async (req: FastifyRequest, reply: FastifyReply) =
       });
       if (res.ok) return reply.code(200).send(await res.json());
     } catch {
-      /* fall through to the external fallback */
+       fall through to the external fallback 
     }
   }
 
@@ -216,6 +218,9 @@ const handleChatCompletions = async (req: FastifyRequest, reply: FastifyReply) =
 
 app.post("/v1/chat/completions", handleChatCompletions);
 app.post("/chat/completions", handleChatCompletions); // alias when the URL is set without the /v1 suffix
+*/
+
+registerCompletionsRoutes(app);
 
 // ── Setup page ────────────────────────────────────────────────────────────────
 // http://127.0.0.1:{PORT}/setup — one-stop install page with copy buttons.
